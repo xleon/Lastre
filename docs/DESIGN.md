@@ -103,7 +103,7 @@ Header "CLAUDE". Two bars:
 Session (5 h)    ████████░░░░  64 %   resets in 1 h 20 min
 Week             ███░░░░░░░░░  23 %   resets Mon 09:00
 ```
-6 pt bar in Claude color, turning yellow above 75 % and red above 90 %. With no data: "No usage data" and a link to Settings.
+6 pt bar in Claude color, turning yellow above 75 % and red above 90 %. With no data: "No usage data" and the reason (Claude Code missing, not signed in, or unreadable).
 
 ### Settings
 
