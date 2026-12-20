@@ -10,7 +10,8 @@ Referencias visuales en `docs/reference/`:
 
 - macOS 14+, Swift 6, SwiftUI, Swift Charts, `@Observable`.
 - Swift Package (sin `.xcodeproj`): target ejecutable `Lastre`. `scripts/bundle.sh` compila en release y empaqueta `Lastre.app` con un `Info.plist` que lleva `LSUIElement = true` (sin icono en el Dock). Sin sandbox.
-- Carpetas: `Sources/Lastre/{App,Metrics,Cleanup,Claude,UI}`. Cada fuente de datos es un tipo independiente y testeable (`CPUSampler`, `SimulatorScanner`…), y la UI solo lee modelos `@Observable`.
+- Targets: `Lastre` (app SwiftUI) y `LastreCore` (muestreadores, escáneres y cliente de Claude, sin SwiftUI, con `LastreCoreTests`). La UI solo lee modelos `@Observable`.
+- **Un fichero por sección** en `Sources/Lastre/UI/Sections/` y componentes compartidos en `UI/Components/` (`MetricRow`, `SparklineChart`, `CleanupRow`, `SectionHeader`). `PopoverView` apila las secciones en el orden de abajo y no se toca al implementar una sección: así las tareas pueden ir en paralelo sin conflictos.
 
 ## Icono de la barra de menús
 
@@ -62,9 +63,10 @@ Subtítulo gris                                └──────────
 7. **Almacenamiento**: título a la izquierda y «608 GB libres» en negrita a la derecha; barra de progreso naranja de 8 pt con esquinas redondeadas; debajo, «1387 GB usados» a la izquierda y «1995 GB en total» a la derecha, en gris.
 8. **Batería y temperatura**, en una línea: icono de batería + «100 %» + «Enchufado» en gris a la izquierda; termómetro + estado a la derecha.
 9. **Top apps** (plegada por defecto): un selector segmentado (CPU | Memoria) y las 5 primeras con su icono, nombre y valor a la derecha.
-10. **Desarrollo** (ver abajo).
-11. **Claude** (ver abajo).
-12. **Pie**: «↗ Monitor de Actividad» a la izquierda y «Salir» a la derecha, `.secondary` y botones sin borde.
+10. **Energía y temperaturas** (plegada por defecto, idea de macpulse): media y máximo de chip y GPU, ventiladores si los hay, vatios por componente si se pueden leer. Lo que no se pueda leer no se muestra.
+11. **Desarrollo** (ver abajo).
+12. **Claude** (ver abajo).
+13. **Pie**: «↗ Monitor de Actividad» a la izquierda y «Salir» a la derecha, `.secondary` y botones sin borde.
 
 ### Bloque Desarrollo
 
