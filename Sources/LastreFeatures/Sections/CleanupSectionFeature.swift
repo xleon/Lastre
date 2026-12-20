@@ -88,6 +88,8 @@ public struct CleanupSectionFeature {
         Reduce { state, action in
             switch action {
             case .refresh:
+                // A scan would read the disk while a deletion changes it; the batch re-scans when done.
+                if state.isDeleting { return .none }
                 return scan(&state)
 
             case .refreshIfStale:

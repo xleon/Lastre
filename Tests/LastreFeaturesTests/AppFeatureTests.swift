@@ -131,9 +131,13 @@ func makeDefaults() -> UserDefaults {
             $0.continuousClock = clock
             $0.date.now = Date(timeIntervalSince1970: 0)
             $0.memory.read = { nil }
+            $0.cleanup.scannerIDs = { [] }
+            $0.cleanup.loadCache = { [:] }
         }
         // Any other section's tick would be an unreceived action and fail the test.
         await store.send(.popoverVisibilityChanged(true)) { $0.isPopoverOpen = true }
+        await store.receive(\.developer.popoverOpened) { $0.developer.hasLoadedCache = true }
+        await store.receive(\.developer.cacheLoaded)
         await store.receive(\.tick)
         await store.receive(\.cpu.tick)
         await store.receive(\.memory.tick)

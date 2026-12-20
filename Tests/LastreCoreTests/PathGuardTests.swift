@@ -76,12 +76,14 @@ import Testing
 
     @Test func simctlOnlyAllowsTheScriptsCommands() throws {
         let guardian = PathGuard(home: URL(filePath: "/nonexistent-home"))
-        for arguments in [["delete", "unavailable"], ["erase", "UDID"], ["runtime", "delete", "ID"],
+        for arguments in [["delete", "unavailable"], ["erase", "0F3A4B1C-6D7E-4F80-9A1B-2C3D4E5F6A7B"], ["runtime", "delete", "0F3A4B1C-6D7E-4F80-9A1B-2C3D4E5F6A7B"],
                           ["--set", "previews", "delete", "all"]] {
             try guardian.validate(.simctl(arguments))
         }
         for arguments in [[], ["shutdown", "all"], ["delete"], ["erase", "a", "b"], ["runtime", "add", "x"],
-                          ["--set", "/tmp", "delete", "all"]] {
+                          ["--set", "/tmp", "delete", "all"],
+                          ["erase", "booted"], ["erase", "all"], ["delete", "all"], ["delete", "booted"],
+                          ["runtime", "delete", "all"], ["erase", "not-a-uuid"]] {
             #expect(throws: PathGuard.Violation.self) { try guardian.validate(.simctl(arguments)) }
         }
     }

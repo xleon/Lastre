@@ -161,7 +161,7 @@ import Testing
         defer { try? FileManager.default.removeItem(at: fixture.base) }
         let runner = RecordingRunner()
         runner.status = 1
-        let category = CleanupCategory(id: "c", isSafe: true, items: [Self.item("sim", 50, actions: [.simctl(["erase", "U"])])])
+        let category = CleanupCategory(id: "c", isSafe: true, items: [Self.item("sim", 50, actions: [.simctl(["erase", "0F3A4B1C-6D7E-4F80-9A1B-2C3D4E5F6A7B"])])])
         let report = await fixture.executor(runner: runner).clean([category], using: StubScanner())
         #expect(report == CleanupReport(failed: ["sim"]))
     }

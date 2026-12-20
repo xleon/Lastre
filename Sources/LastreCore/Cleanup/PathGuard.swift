@@ -61,16 +61,22 @@ public struct PathGuard: Sendable {
         }
     }
 
-    /// The `simctl` invocations the script makes: `erase`, `delete`, `runtime delete` and the
-    /// preview set. Nothing else.
+    /// The `simctl` invocations the script makes: `erase <UDID>`, `delete unavailable`, `runtime delete <id>`
+    /// and the preview set. Nothing else.
     static func isAllowed(simctl arguments: [String]) -> Bool {
         guard let first = arguments.first else { return false }
         switch first {
-        case "erase", "delete": return arguments.count == 2
-        case "runtime": return arguments.count == 3 && arguments[1] == "delete"
+        case "erase": return arguments.count == 2 && isUUID(arguments[1])
+        case "delete": return arguments == ["delete", "unavailable"]
+        case "runtime": return arguments.count == 3 && arguments[1] == "delete" && isUUID(arguments[2])
         case "--set": return arguments == ["--set", "previews", "delete", "all"]
         default: return false
         }
+    }
+
+    /// Simulator and runtime ids are UUIDs: `booted`, `all` and other selectors never match.
+    private static func isUUID(_ text: String) -> Bool {
+        UUID(uuidString: text) != nil
     }
 
     /// Standardizes `..` and resolves symlinks, also in the part of the path that doesn't exist yet:
