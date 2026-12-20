@@ -10,7 +10,7 @@ Visual references in `docs/reference/`:
 
 - macOS 14+, Swift 6, SwiftUI, Swift Charts, The Composable Architecture (TCA).
 - Swift Package (no `.xcodeproj`): executable target `Lastre` plus the `LastreFeatures` and `LastreCore` library targets. `scripts/bundle.sh` builds in release and packages `Lastre.app` with an `Info.plist` that sets `LSUIElement = true` (no Dock icon). No sandbox.
-- Targets: `Lastre` (SwiftUI views, resources and the app entry point), `LastreFeatures` (TCA reducers and dependency clients, no views, with `LastreFeaturesTests`) and `LastreCore` (readers, scanners, value types and the Claude client; no SwiftUI, TCA or Observation, with `LastreCoreTests`). The views only read `StoreOf<...>` and send actions.
+- Targets: `Lastre` (SwiftUI views, resources and the app entry point), `LastreFeatures` (TCA reducers and dependency clients, no views, with `LastreFeaturesTests`) and `LastreCore` (readers, scanners, value types and the Claude usage reader (`claude -p /usage`); no SwiftUI, TCA or Observation, with `LastreCoreTests`). The views only read `StoreOf<...>` and send actions.
 - **One file per section** in `Sources/Lastre/UI/Sections/` and shared components in `UI/Components/` (`MetricRow`, `SparklineChart`, `CleanupRow`, `SectionHeader`). `PopoverView` stacks the sections in the order below and is not touched when implementing a section, so tasks can run in parallel without conflicts.
 
 ## Menu bar icon

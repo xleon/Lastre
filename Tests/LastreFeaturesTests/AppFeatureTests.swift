@@ -31,6 +31,7 @@ func makeDefaults() -> UserDefaults {
             $0.battery.read = { nil }
             $0.cleanup.scannerIDs = { [] }
             $0.cleanup.loadCache = { [:] }
+            $0.claudeUsage.fetch = { .failure(.unavailable) }
         }
         store.exhaustivity = .off
         return store

@@ -8,7 +8,7 @@ A macOS menu bar app for developers: a system monitor, a cleaner for the dead we
 
 - **System**: CPU (with per-core bars), GPU, memory pressure, network, Wi-Fi signal, storage, battery, thermal state, top apps by CPU and memory, and power and temperatures where they can be read.
 - **Development cleanup**: iOS simulators, Xcode DerivedData and caches, and git worktrees, with how much space each one takes and how much can be freed safely. Nothing is deleted without a confirmation dialog, and booted simulators and worktrees with uncommitted changes are never touched.
-- **Claude**: usage of the current 5-hour session and of the week, with when each one resets.
+- **Claude**: usage of the current 5-hour session and of the week, with when each one resets. Needs Claude Code installed and signed in with a Claude subscription: Lastre runs `claude -p /usage` while the popover is open and never reads your credentials.
 
 ## Requirements
 
