@@ -1,0 +1,110 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSLocationUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lastre uses Location Services only to show the Wi-Fi network name. It never reads or stores your location."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lastre usa los Servicios de localización solo para mostrar el nombre de la red Wi-Fi. Nunca lee ni guarda tu ubicación."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lastre verwendet die Ortungsdienste nur, um den Namen des WLAN-Netzwerks anzuzeigen. Dein Standort wird nie gelesen oder gespeichert."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lastre utilise les services de localisation uniquement pour afficher le nom du réseau Wi-Fi. Il ne lit ni ne stocke jamais votre position."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lastre は位置情報サービスを Wi-Fi ネットワーク名の表示にのみ使用します。位置情報を読み取ったり保存したりすることはありません。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Lastre usa os Serviços de Localização apenas para mostrar o nome da rede Wi-Fi. Ele nunca lê nem armazena sua localização."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lastre использует службы геолокации только для показа имени сети Wi-Fi. Приложение никогда не считывает и не сохраняет ваше местоположение."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lastre 仅使用定位服务来显示 Wi-Fi 网络名称，绝不会读取或存储您的位置。"
+          }
+        }
+      }
+    },
+    "NSLocationWhenInUseUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lastre uses Location Services only to show the Wi-Fi network name. It never reads or stores your location."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lastre usa los Servicios de localización solo para mostrar el nombre de la red Wi-Fi. Nunca lee ni guarda tu ubicación."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lastre verwendet die Ortungsdienste nur, um den Namen des WLAN-Netzwerks anzuzeigen. Dein Standort wird nie gelesen oder gespeichert."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lastre utilise les services de localisation uniquement pour afficher le nom du réseau Wi-Fi. Il ne lit ni ne stocke jamais votre position."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lastre は位置情報サービスを Wi-Fi ネットワーク名の表示にのみ使用します。位置情報を読み取ったり保存したりすることはありません。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Lastre usa os Serviços de Localização apenas para mostrar o nome da rede Wi-Fi. Ele nunca lê nem armazena sua localização."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lastre использует службы геолокации только для показа имени сети Wi-Fi. Приложение никогда не считывает и не сохраняет ваше местоположение."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lastre 仅使用定位服务来显示 Wi-Fi 网络名称，绝不会读取或存储您的位置。"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

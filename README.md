@@ -43,6 +43,10 @@ To try another language, pass it through `run.sh`: `scripts/run.sh -AppleLanguag
 
 On first launch Lastre asks for the folder where you keep your git repositories (used by the worktree cleanup); you can change it later in Settings, along with the sampling interval, which sections show and "Open at login". With ad hoc signing, "Open at login" may need re-enabling after a rebuild.
 
+## Wi-Fi network name
+
+The Wi-Fi section shows signal, channel, noise and rate without any permission. The network name needs Location access, which Lastre asks for only when you click "Show network name"; it never reads or stores your location. With ad hoc signing, macOS may ask again after each rebuild. To revoke it: System Settings → Privacy & Security → Location Services.
+
 ## Languages
 
 The UI follows your system language: English, Spanish, German, French, Japanese, Brazilian Portuguese, Russian and Simplified Chinese. Any other language falls back to English.

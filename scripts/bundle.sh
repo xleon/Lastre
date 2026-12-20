@@ -42,9 +42,14 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     </array>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>LSUIElement</key><true/>
+    <key>NSLocationUsageDescription</key><string>Lastre uses Location Services only to show the Wi-Fi network name. It never reads or stores your location.</string>
+    <key>NSLocationWhenInUseUsageDescription</key><string>Lastre uses Location Services only to show the Wi-Fi network name. It never reads or stores your location.</string>
 </dict>
 </plist>
 PLIST
+
+# Localized Info.plist strings (the location prompt) go in the main bundle, before signing.
+xcrun xcstringstool compile Support/InfoPlist.xcstrings --output-directory "$APP/Contents/Resources"
 
 codesign --force --deep -s - "$APP"
 codesign --verify --strict "$APP"

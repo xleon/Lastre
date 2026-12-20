@@ -28,6 +28,8 @@ func makeDefaults() -> UserDefaults {
             $0.cpu.topology = { [] }
             $0.gpu.read = { nil }
             $0.network.sample = { NetworkSample(counters: [], uptimeNanos: 0) }
+            $0.wifi.read = { nil }
+            $0.location.status = { .notDetermined }
             $0.memory.read = { nil }
             $0.storage.read = { nil }
             $0.battery.read = { nil }

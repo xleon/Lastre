@@ -5,16 +5,19 @@ import Testing
 @Suite struct LocalizationCatalogTests {
     static let languages = ["en", "es", "de", "fr", "ja", "pt-BR", "ru", "zh-Hans"]
 
-    static var catalogURL: URL {
+    static let catalogs = ["Sources/Lastre/Resources/Localizable.xcstrings", "Support/InfoPlist.xcstrings"]
+
+    static func catalogURL(_ path: String) -> URL {
         URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()  // LastreCoreTests
             .deletingLastPathComponent()  // Tests
             .deletingLastPathComponent()  // repo root
-            .appendingPathComponent("Sources/Lastre/Resources/Localizable.xcstrings")
+            .appendingPathComponent(path)
     }
 
-    @Test func everyKeyHasAllTranslations() throws {
-        let data = try Data(contentsOf: Self.catalogURL)
+    @Test(arguments: catalogs)
+    func everyKeyHasAllTranslations(catalog: String) throws {
+        let data = try Data(contentsOf: Self.catalogURL(catalog))
         let root = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
         #expect(root["sourceLanguage"] as? String == "en")
         let strings = try #require(root["strings"] as? [String: Any])
