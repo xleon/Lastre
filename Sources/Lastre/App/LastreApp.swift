@@ -4,7 +4,13 @@ import SwiftUI
 
 @main
 struct LastreApp: App {
-    @MainActor static let store = Store(initialState: AppFeature.State()) { AppFeature() }
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+
+    @MainActor static let store = Store(initialState: AppFeature.State()) {
+        AppFeature()
+    } withDependencies: {
+        $0.folderPicker = .appKit
+    }
 
     init() {
         Self.store.send(.appLaunched)
@@ -19,7 +25,7 @@ struct LastreApp: App {
         .menuBarExtraStyle(.window)
 
         Settings {
-            SettingsView()
+            SettingsView(store: Self.store.scope(state: \.settings, action: \.settings))
         }
     }
 }

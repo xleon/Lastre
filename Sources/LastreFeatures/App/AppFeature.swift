@@ -8,8 +8,10 @@ public struct AppFeature {
     public struct State: Equatable {
         public internal(set) var isPopoverOpen = false
         public internal(set) var thermal: ThermalLevel = .nominal
-        public var openInterval: Duration = .seconds(1)
+        public var openInterval: Duration { .seconds(settings.effectiveInterval) }
         public var closedInterval: Duration = .seconds(2)
+
+        public var settings = SettingsFeature.State()
 
         public var cpu = CPUFeature.State()
         public var gpu = GPUFeature.State()
@@ -31,6 +33,8 @@ public struct AppFeature {
         case popoverVisibilityChanged(Bool)
         case tick
         case thermalChanged(ThermalLevel)
+
+        case settings(SettingsFeature.Action)
 
         case cpu(CPUFeature.Action)
         case gpu(GPUFeature.Action)
@@ -57,6 +61,7 @@ public struct AppFeature {
     public init() {}
 
     public var body: some ReducerOf<Self> {
+        Scope(state: \.settings, action: \.settings) { SettingsFeature() }
         Scope(state: \.cpu, action: \.cpu) { CPUFeature() }
         Scope(state: \.gpu, action: \.gpu) { GPUFeature() }
         Scope(state: \.memory, action: \.memory) { MemoryFeature() }
@@ -87,25 +92,29 @@ public struct AppFeature {
                         }
                     })
                 }
+                // The CPU is always sampled (menu bar icon); any other section only while it is visible.
                 return .merge(
                     .send(.cpu(.tick)),
-                    .send(.gpu(.tick)),
-                    .send(.memory(.tick)),
-                    .send(.network(.tick)),
-                    .send(.wifi(.tick)),
-                    .send(.storage(.tick)),
-                    .send(.battery(.tick)),
-                    .send(.topApps(.tick)),
-                    .send(.power(.tick)),
-                    .send(.developer(.tick)),
-                    .send(.claudeUsage(.tick))
+                    visible(state, .gpu, .send(.gpu(.tick))),
+                    visible(state, .memory, .send(.memory(.tick))),
+                    visible(state, .network, .send(.network(.tick))),
+                    visible(state, .wifi, .send(.wifi(.tick))),
+                    visible(state, .storage, .send(.storage(.tick))),
+                    visible(state, .batteryThermal, .send(.battery(.tick))),
+                    visible(state, .topApps, .send(.topApps(.tick))),
+                    visible(state, .power, .send(.power(.tick))),
+                    visible(state, .developer, .send(.developer(.tick))),
+                    visible(state, .claude, .send(.claudeUsage(.tick)))
                 )
 
             case let .thermalChanged(level):
                 state.thermal = level
                 return .none
 
-            case .cpu, .gpu, .memory, .network, .wifi, .storage, .battery,
+            case .settings(.sampleIntervalChanged):
+                return state.isPopoverOpen ? sampling(state) : .none
+
+            case .settings, .cpu, .gpu, .memory, .network, .wifi, .storage, .battery,
                 .topApps, .power, .developer, .claudeUsage:
                 return .none
             }
@@ -123,6 +132,10 @@ public struct AppFeature {
             }
         }
         .cancellable(id: CancelID.sampling, cancelInFlight: true)
+    }
+
+    private func visible(_ state: State, _ section: SectionID, _ effect: Effect<Action>) -> Effect<Action> {
+        state.settings.isVisible(section) ? effect : .none
     }
 
     private func watchThermal() -> Effect<Action> {

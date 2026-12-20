@@ -14,11 +14,15 @@ struct PopoverView: View {
         (NSScreen.main?.visibleFrame.height ?? 800) * Self.maxScreenFraction
     }
 
+    private var visibleSections: [SectionID] {
+        SectionID.allCases.filter { store.settings.isVisible($0) }
+    }
+
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                ForEach(SectionID.allCases) { id in
-                    if id != SectionID.allCases.first {
+                ForEach(visibleSections) { id in
+                    if id != visibleSections.first {
                         SectionDivider()
                     }
                     section(id)

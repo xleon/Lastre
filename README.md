@@ -39,6 +39,10 @@ scripts/run.sh       # package, relaunch and open the app (arguments are passed 
 
 To try another language, pass it through `run.sh`: `scripts/run.sh -AppleLanguages '(de)'`.
 
+## Settings
+
+On first launch Lastre asks for the folder where you keep your git repositories (used by the worktree cleanup); you can change it later in Settings, along with the sampling interval, which sections show and "Open at login". With ad hoc signing, "Open at login" may need re-enabling after a rebuild.
+
 ## Languages
 
 The UI follows your system language: English, Spanish, German, French, Japanese, Brazilian Portuguese, Russian and Simplified Chinese. Any other language falls back to English.

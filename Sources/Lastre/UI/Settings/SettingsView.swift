@@ -1,10 +1,136 @@
+import ComposableArchitecture
+import LastreCore
+import LastreFeatures
 import SwiftUI
 
-/// Placeholder for the Settings scene; the settings task fills it in.
+/// The Settings window (docs/DESIGN.md, "Settings").
 struct SettingsView: View {
+    @Bindable var store: StoreOf<SettingsFeature>
+
     var body: some View {
-        SectionPlaceholder(title: "Settings")
-            .padding(20)
-            .frame(width: 420, height: 200)
+        Form {
+            Section {
+                openAtLogin
+            } header: {
+                Text("General", bundle: .module)
+            }
+
+            Section {
+                Picker(selection: Binding(
+                    get: { store.effectiveInterval },
+                    set: { store.send(.sampleIntervalChanged($0)) }
+                )) {
+                    ForEach(SettingsFeature.State.intervals, id: \.self) { seconds in
+                        Text("\(seconds) s", bundle: .module).tag(seconds)
+                    }
+                } label: {
+                    Text("Sampling interval", bundle: .module)
+                }
+                .pickerStyle(.segmented)
+            }
+
+            Section {
+                reposFolder
+            } header: {
+                Text("Repositories folder", bundle: .module)
+            }
+
+            Section {
+                ForEach(SectionID.allCases.filter(\.isHideable)) { id in
+                    Toggle(isOn: Binding(
+                        get: { store.state.isVisible(id) },
+                        set: { store.send(.sectionVisibilityChanged(id, isVisible: $0)) }
+                    )) {
+                        Text(id.title, bundle: .module)
+                    }
+                }
+            } header: {
+                Text("Sections", bundle: .module)
+            }
+        }
+        .formStyle(.grouped)
+        .frame(width: 420)
+        .onAppear { store.send(.onAppear) }
+    }
+
+    @ViewBuilder
+    private var openAtLogin: some View {
+        Toggle(isOn: Binding(
+            get: { store.loginItem == .enabled || store.loginItem == .requiresApproval },
+            set: { store.send(.openAtLoginToggled($0)) }
+        )) {
+            Text("Open at login", bundle: .module)
+        }
+        .disabled(store.loginItem == .unavailable)
+
+        if store.loginItem == .unavailable {
+            note(Text("Only available in the packaged app.", bundle: .module))
+        }
+        if store.loginItem == .requiresApproval {
+            note(Text("Allow Lastre in System Settings.", bundle: .module))
+            Button { store.send(.openLoginItemsTapped) } label: {
+                Text("Open Login Items", bundle: .module)
+            }
+        }
+        if let error = store.loginItemError {
+            note(Text(verbatim: error))
+        }
+    }
+
+    @ViewBuilder
+    private var reposFolder: some View {
+        LabeledContent {
+            Button { store.send(.chooseReposFolderTapped) } label: {
+                Text("Choose…", bundle: .module)
+            }
+        } label: {
+            if let folder = store.reposFolder {
+                Text(verbatim: (folder.path as NSString).abbreviatingWithTildeInPath)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            } else {
+                Text("Not set", bundle: .module).foregroundStyle(.secondary)
+            }
+        }
+        if let issue = store.folderIssue {
+            Text(issue.message, bundle: .module)
+                .font(.caption)
+                .foregroundStyle(.red)
+        }
+    }
+
+    private func note(_ text: Text) -> some View {
+        text.font(.caption).foregroundStyle(.secondary)
+    }
+}
+
+extension ReposFolderIssue {
+    var message: LocalizedStringKey {
+        switch self {
+        case .missing: "The folder no longer exists."
+        case .notDirectory: "That is not a folder."
+        case .tooBroad: "That folder is too broad. Choose the one that holds your repositories."
+        }
+    }
+}
+
+extension SectionID {
+    /// The catalog key of the section's name.
+    var title: LocalizedStringKey {
+        switch self {
+        case .header: "Lastre"
+        case .cpu: "CPU"
+        case .gpu: "GPU"
+        case .memory: "Memory"
+        case .network: "Network"
+        case .wifi: "Wi-Fi"
+        case .storage: "Storage"
+        case .batteryThermal: "Battery and temperature"
+        case .topApps: "Top apps"
+        case .power: "Power and temperatures"
+        case .developer: "Development"
+        case .claude: "Claude"
+        case .footer: "Quit"
+        }
     }
 }
