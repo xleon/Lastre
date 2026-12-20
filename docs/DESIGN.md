@@ -90,7 +90,7 @@ Three collapsible rows with the same format:
 
 Categories, from `~/kDrive/System/Tools/dev-disk-cleanup/dev-disk-cleanup.sh` (read it: it is the source of truth for paths and commands):
 - **Simulators**: data of reinstalled apps ✓, logs ✓, SwiftUI preview simulators ✓, simulators without a runtime ✓, erasing the content of large ones ✗, old runtimes ✗.
-- **DerivedData**: orphaned ✓, shared caches ✓, live ✗ (showing "Last used N days ago", from the most recent modification date).
+- **DerivedData**: orphaned ✓, shared caches ✓, live ✗ (showing "Last used N days ago", from `LastAccessedDate` in the folder's `info.plist`, or the modification date).
 - **Worktrees** (git repositories up to two levels below the repositories folder chosen in Settings): merged and clean ✓, unmerged or with changes ✗ (those with changes are locked). Detail: `repo · branch · N days ago`.
 
 ✓ = checked by default, ✗ = unchecked.

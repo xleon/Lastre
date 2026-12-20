@@ -44,6 +44,7 @@ extension CleanupClient {
     static func registeredScanners(reposFolder: @escaping @Sendable () -> URL?) -> [any CleanupScanner] {
         var scanners: [any CleanupScanner] = []
         scanners.append(SimulatorScanner(home: FileManager.default.homeDirectoryForCurrentUser))
+        scanners.append(DerivedDataScanner(home: FileManager.default.homeDirectoryForCurrentUser))
         // Debug aid: `LASTRE_FAKE_CLEANUP=1` shows canned data to exercise the UI without touching the disk.
         if ProcessInfo.processInfo.environment["LASTRE_FAKE_CLEANUP"] != nil {
             scanners.append(FakeCleanupScanner())

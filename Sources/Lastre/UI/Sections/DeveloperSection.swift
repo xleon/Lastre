@@ -33,7 +33,6 @@ struct DeveloperSection: View {
             ForEach(store.scope(state: \.sections, action: \.sections)) { section in
                 row(for: section)
             }
-            DerivedDataSection()
         }
     }
 
@@ -45,6 +44,8 @@ struct DeveloperSection: View {
             SimulatorsSection(store: section)
         case WorktreesScanner.scannerID:
             WorktreesSection(store: section, reposFolder: store.reposFolder)
+        case DerivedDataScanner.id:
+            DerivedDataSection(store: section)
         default:
             // The debug scanner (`LASTRE_FAKE_CLEANUP=1`): canned data, verbatim text.
             CleanupRow(
