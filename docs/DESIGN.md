@@ -47,6 +47,7 @@ Gray subtitle                                 └──────────�
 | Storage | `internaldrive` | orange `.orange` |
 | Battery | `battery.100` (by level) | green, or red below 20 % |
 | Temperature | `thermometer.medium` | green, yellow, orange or red by state |
+| Power and temperatures | `thermometer.high` | pink `.pink` |
 | Simulators | `iphone` | indigo `.indigo` |
 | DerivedData | `hammer` | brown `.brown` |
 | Worktrees | `arrow.triangle.branch` | mint `.mint` |
