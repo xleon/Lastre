@@ -34,7 +34,10 @@ cd Lastre
 swift build          # build
 swift test           # run the tests
 scripts/bundle.sh    # package build/Lastre.app
+scripts/run.sh       # package, relaunch and open the app (arguments are passed through)
 ```
+
+To try another language, pass it through `run.sh`: `scripts/run.sh -AppleLanguages '(de)'`.
 
 ## Languages
 
