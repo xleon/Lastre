@@ -108,7 +108,7 @@ Week             ███░░░░░░░░░  23 %   resets Mon 09:00
 
 - Metrics are sampled every 1 s only while the popover is open; while it is closed, only the CPU for the icon (every 2 s).
 - Development block sizes are computed in the background: when the popover opens if the cache is older than 10 min, and with the refresh button. The cache is stored on disk (`~/Library/Caches/Lastre`).
-- Formats: `ByteCountFormatter` (decimal bytes, like Finder), numbers with the system's regional settings.
+- Formats: `ByteCountFormatter` (decimal bytes, like Finder; the exception is installed RAM in the header, which uses `.countStyle = .memory` so a 16 GB Mac reads "16 GB" and not "17.18 GB"), numbers with the system's regional settings.
 - Animations: only expand/collapse (`.snappy`) and the number transition (`.contentTransition(.numericText())`).
 
 ## Copy
