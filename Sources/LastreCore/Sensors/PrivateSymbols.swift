@@ -39,8 +39,11 @@ struct PrivateSymbols: Sendable {
         getFloatValue = value
     }
 
-    private static func symbol<T>(_ name: String, as type: T.Type) -> T? {
-        guard let pointer = dlsym(UnsafeMutableRawPointer(bitPattern: -2), name) else { return nil }  // RTLD_DEFAULT
+    /// `handle` defaults to `RTLD_DEFAULT`.
+    static func symbol<T>(
+        _ name: String, as type: T.Type, handle: UnsafeMutableRawPointer? = UnsafeMutableRawPointer(bitPattern: -2)
+    ) -> T? {
+        guard let pointer = dlsym(handle, name) else { return nil }
         return unsafeBitCast(pointer, to: type)
     }
 }
