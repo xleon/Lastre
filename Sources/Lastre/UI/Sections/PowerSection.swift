@@ -4,7 +4,7 @@ import LastreCore
 import LastreFeatures
 import SwiftUI
 
-/// Chip and GPU temperatures and fans, collapsed by default. Hidden when the machine reports none of them.
+/// Chip and GPU temperatures, fans and power, collapsed by default. Hidden when the machine reports none of them.
 struct PowerSection: View {
     @Bindable var store: StoreOf<PowerFeature>
 
@@ -33,6 +33,7 @@ struct PowerSection: View {
                         ForEach(store.fans, id: \.index) { fan in
                             FanRow(fan: fan)
                         }
+                        PowerBlock(system: store.system, components: store.components)
                     }
                     .transition(.opacity)
                 }
@@ -115,6 +116,82 @@ private struct FanRow: View {
                         .monospacedDigit()
                 }
             }
+        }
+    }
+}
+
+private func watts(_ value: Double) -> String {
+    Measurement(value: value, unit: UnitPower.watts)
+        .formatted(.measurement(width: .abbreviated, numberFormatStyle: .number.precision(.fractionLength(2))))
+}
+
+/// "System" (`PSTR`) and one row per component whose energy counter moves, with bars relative to the larger of
+/// the system power and the sum of the components.
+private struct PowerBlock: View {
+    let system: Double?
+    let components: [PowerComponent]
+
+    var body: some View {
+        if system != nil || !components.isEmpty {
+            let scale = max(system ?? 0, components.reduce(0) { $0 + $1.watts })
+            VStack(alignment: .leading, spacing: 6) {
+                if let system {
+                    Text("System \(watts(system))", bundle: .module)
+                        .font(.subheadline.weight(.semibold))
+                        .monospacedDigit()
+                }
+                ForEach(components, id: \.kind) { component in
+                    PowerRow(component: component, scale: scale)
+                }
+            }
+        }
+    }
+}
+
+private struct PowerRow: View {
+    let component: PowerComponent
+    let scale: Double
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack {
+                title.font(.subheadline)
+                Spacer(minLength: 8)
+                Text(watts(component.watts))
+                    .font(.subheadline)
+                    .monospacedDigit()
+            }
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(.quaternary)
+                    Capsule()
+                        .fill(color)
+                        .frame(width: proxy.size.width * fraction)
+                }
+            }
+            .frame(height: 4)
+        }
+    }
+
+    private var fraction: Double {
+        scale > 0 ? min(max(component.watts / scale, 0), 1) : 0
+    }
+
+    private var color: Color {
+        switch component.kind {
+        case .cpu: .blue
+        case .gpu: .red
+        case .memory: .purple
+        case .neuralEngine: .teal
+        }
+    }
+
+    @ViewBuilder private var title: some View {
+        switch component.kind {
+        case .cpu: Text("CPU", bundle: .module)
+        case .gpu: Text("GPU", bundle: .module)
+        case .memory: Text("Memory", bundle: .module)
+        case .neuralEngine: Text("Neural Engine", bundle: .module)
         }
     }
 }

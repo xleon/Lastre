@@ -66,7 +66,7 @@ Sample copy below is in English, the base language; every string is localized (s
 7. **Storage**: title on the left and "608 GB free" in bold on the right; 8 pt orange progress bar with rounded corners; below, "1387 GB used" on the left and "1995 GB total" on the right, in gray.
 8. **Battery and temperature**, on one line: battery icon + "100 %" + "Plugged in" in gray on the left; thermometer + state on the right.
 9. **Top apps** (collapsed by default): a segmented picker (CPU | Memory) and the top 5 with icon, name and value on the right.
-10. **Power and temperatures** (collapsed by default, idea from macpulse): average and maximum for the chip and GPU, fans if any, watts per component if readable. Whatever can't be read is not shown.
+10. **Power and temperatures** (collapsed by default, idea from macpulse): average and maximum for the chip and GPU, fans if any, System power (SMC) and watts for the components whose energy counters move; on an M1 without root, usually only the GPU. Whatever can't be read is not shown.
 11. **Development** (see below).
 12. **Claude** (see below).
 13. **Footer**: "↗ Activity Monitor" on the left and "Quit" on the right, `.secondary`, borderless buttons.
