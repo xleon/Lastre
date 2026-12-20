@@ -1,0 +1,162 @@
+import ComposableArchitecture
+import Foundation
+import Testing
+@testable import LastreCore
+@testable import LastreFeatures
+
+@MainActor
+@Suite struct SectionFeatureTests {
+    // MARK: GPU
+
+    @Test func gpuFirstNilMarksItUnavailable() async {
+        let store = TestStore(initialState: GPUFeature.State()) {
+            GPUFeature()
+        } withDependencies: {
+            $0.gpu.read = { nil }
+        }
+        await store.send(.tick)
+        await store.receive(\.sampled) {
+            $0.hasSampled = true
+            $0.isAvailable = false
+        }
+    }
+
+    @Test func gpuLaterNilKeepsTheLastValue() async {
+        var state = GPUFeature.State()
+        state.hasSampled = true
+        state.utilization = 0.4
+        let store = TestStore(initialState: state) {
+            GPUFeature()
+        } withDependencies: {
+            $0.gpu.read = { nil }
+        }
+        await store.send(.tick)
+        await store.receive(\.sampled)
+    }
+
+    @Test func gpuRecordsUtilizationAsPercent() async {
+        let store = TestStore(initialState: GPUFeature.State()) {
+            GPUFeature()
+        } withDependencies: {
+            $0.gpu.read = { 0.25 }
+        }
+        await store.send(.tick)
+        await store.receive(\.sampled) {
+            $0.hasSampled = true
+            $0.utilization = 0.25
+            $0.history.append(25)
+        }
+    }
+
+    // MARK: Network
+
+    @Test func networkFirstSampleOnlySetsTheBaseline() async {
+        let first = NetworkSample(counters: [InterfaceCounters(name: "en0", rx: 100, tx: 50)], uptimeNanos: 1_000_000_000)
+        let store = TestStore(initialState: NetworkFeature.State()) {
+            NetworkFeature()
+        } withDependencies: {
+            $0.network.sample = { first }
+        }
+        await store.send(.tick)
+        await store.receive(\.sampled) { $0.baseline = first }
+    }
+
+    @Test func networkSecondSampleComputesTheRate() async {
+        let first = NetworkSample(counters: [InterfaceCounters(name: "en0", rx: 1000, tx: 500)], uptimeNanos: 10_000_000_000)
+        let second = NetworkSample(counters: [InterfaceCounters(name: "en0", rx: 3000, tx: 1500)], uptimeNanos: 12_000_000_000)
+        var state = NetworkFeature.State()
+        state.baseline = first
+        let store = TestStore(initialState: state) {
+            NetworkFeature()
+        } withDependencies: {
+            $0.network.sample = { second }
+        }
+        await store.send(.tick)
+        await store.receive(\.sampled) {
+            $0.baseline = second
+            $0.down = 1000
+            $0.up = 500
+            $0.downHistory.append(1000)
+            $0.upHistory.append(500)
+        }
+    }
+
+    @Test func networkLongGapClearsTheRateAndRebases() async {
+        let first = NetworkSample(counters: [InterfaceCounters(name: "en0", rx: 1000, tx: 500)], uptimeNanos: 0)
+        let second = NetworkSample(counters: [InterfaceCounters(name: "en0", rx: 9000, tx: 900)], uptimeNanos: 60_000_000_000)
+        var state = NetworkFeature.State()
+        state.baseline = first
+        state.down = 10
+        state.up = 5
+        let store = TestStore(initialState: state) {
+            NetworkFeature()
+        } withDependencies: {
+            $0.network.sample = { second }
+        }
+        await store.send(.tick)
+        await store.receive(\.sampled) {
+            $0.baseline = second
+            $0.down = nil
+            $0.up = nil
+        }
+    }
+
+    // MARK: Storage
+
+    @Test func storageReadsAtMostEveryThirtySeconds() async {
+        let usage = StorageUsage.compute(total: 1000, available: 400)
+        let now = LockIsolated(Date(timeIntervalSince1970: 1_000))
+        let store = TestStore(initialState: StorageFeature.State()) {
+            StorageFeature()
+        } withDependencies: {
+            $0.date.now = now.value
+            $0.storage.read = { usage }
+        }
+        await store.send(.tick) { $0.lastRead = Date(timeIntervalSince1970: 1_000) }
+        await store.receive(\.sampled) { $0.usage = usage }
+
+        store.dependencies.date.now = Date(timeIntervalSince1970: 1_020)
+        await store.send(.tick)
+
+        store.dependencies.date.now = Date(timeIntervalSince1970: 1_031)
+        await store.send(.tick) { $0.lastRead = Date(timeIntervalSince1970: 1_031) }
+        await store.receive(\.sampled)
+    }
+
+    // MARK: Memory
+
+    @Test func memoryExpansionLivesInState() async {
+        let store = TestStore(initialState: MemoryFeature.State()) { MemoryFeature() }
+        await store.send(.setExpanded(true)) { $0.isExpanded = true }
+        await store.send(.setExpanded(false)) { $0.isExpanded = false }
+    }
+
+    @Test func memorySampledStoresStatsPressureAndHistory() async {
+        let stats = MemoryStats(app: 4 << 30, wired: 2 << 30, compressed: 1 << 30, cached: 1 << 30, swapUsed: 0, total: 16 << 30)
+        let snapshot = MemorySnapshot(stats: stats, pressure: .warning)
+        let store = TestStore(initialState: MemoryFeature.State()) {
+            MemoryFeature()
+        } withDependencies: {
+            $0.memory.read = { snapshot }
+        }
+        await store.send(.tick)
+        await store.receive(\.sampled) {
+            $0.stats = stats
+            $0.pressure = .warning
+            $0.history.append(stats.usedPercent)
+        }
+    }
+
+    // MARK: Battery
+
+    @Test func batterySampledStoresTheStatus() async {
+        let status = BatteryStatus(level: 0.8, state: .onBattery)
+        let store = TestStore(initialState: BatteryFeature.State()) {
+            BatteryFeature()
+        } withDependencies: {
+            $0.battery.read = { status }
+        }
+        await store.send(.tick)
+        await store.receive(\.sampled) { $0.status = status }
+    }
+}

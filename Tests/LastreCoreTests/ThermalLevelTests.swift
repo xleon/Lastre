@@ -9,9 +9,4 @@ import Testing
         #expect(ThermalLevel(.serious) == .serious)
         #expect(ThermalLevel(.critical) == .critical)
     }
-
-    @MainActor @Test func monitorStartsAtCurrentState() {
-        let monitor = ThermalMonitor()
-        #expect(monitor.level == ThermalLevel(ProcessInfo.processInfo.thermalState))
-    }
 }

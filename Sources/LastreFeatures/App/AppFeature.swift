@@ -1,0 +1,137 @@
+import ComposableArchitecture
+import LastreCore
+
+/// Root of the app: owns the sampling clock, the thermal level and one child reducer per section.
+@Reducer
+public struct AppFeature {
+    @ObservableState
+    public struct State: Equatable {
+        public internal(set) var isPopoverOpen = false
+        public internal(set) var thermal: ThermalLevel = .nominal
+        public var openInterval: Duration = .seconds(1)
+        public var closedInterval: Duration = .seconds(2)
+
+        public var cpu = CPUFeature.State()
+        public var gpu = GPUFeature.State()
+        public var memory = MemoryFeature.State()
+        public var network = NetworkFeature.State()
+        public var wifi = WiFiFeature.State()
+        public var storage = StorageFeature.State()
+        public var battery = BatteryFeature.State()
+        public var topApps = TopAppsFeature.State()
+        public var power = PowerFeature.State()
+        public var developer = DeveloperFeature.State()
+        public var claudeUsage = ClaudeUsageFeature.State()
+
+        public init() {}
+    }
+
+    public enum Action: Equatable {
+        case appLaunched
+        case popoverVisibilityChanged(Bool)
+        case tick
+        case thermalChanged(ThermalLevel)
+
+        case cpu(CPUFeature.Action)
+        case gpu(GPUFeature.Action)
+        case memory(MemoryFeature.Action)
+        case network(NetworkFeature.Action)
+        case wifi(WiFiFeature.Action)
+        case storage(StorageFeature.Action)
+        case battery(BatteryFeature.Action)
+        case topApps(TopAppsFeature.Action)
+        case power(PowerFeature.Action)
+        case developer(DeveloperFeature.Action)
+        case claudeUsage(ClaudeUsageFeature.Action)
+    }
+
+    enum CancelID { case sampling }
+
+    /// Sections that keep sampling while the popover is closed (the CPU shown in the menu bar icon).
+    enum ClosedSection { case cpu }
+    static let closedSections: [ClosedSection] = [.cpu]
+
+    @Dependency(\.continuousClock) var clock
+    @Dependency(\.thermal) var thermal
+
+    public init() {}
+
+    public var body: some ReducerOf<Self> {
+        Scope(state: \.cpu, action: \.cpu) { CPUFeature() }
+        Scope(state: \.gpu, action: \.gpu) { GPUFeature() }
+        Scope(state: \.memory, action: \.memory) { MemoryFeature() }
+        Scope(state: \.network, action: \.network) { NetworkFeature() }
+        Scope(state: \.wifi, action: \.wifi) { WiFiFeature() }
+        Scope(state: \.storage, action: \.storage) { StorageFeature() }
+        Scope(state: \.battery, action: \.battery) { BatteryFeature() }
+        Scope(state: \.topApps, action: \.topApps) { TopAppsFeature() }
+        Scope(state: \.power, action: \.power) { PowerFeature() }
+        Scope(state: \.developer, action: \.developer) { DeveloperFeature() }
+        Scope(state: \.claudeUsage, action: \.claudeUsage) { ClaudeUsageFeature() }
+
+        Reduce { state, action in
+            switch action {
+            case .appLaunched:
+                return .merge(sampling(state), watchThermal())
+
+            case let .popoverVisibilityChanged(isOpen):
+                guard isOpen != state.isPopoverOpen else { return .none }
+                state.isPopoverOpen = isOpen
+                return sampling(state)
+
+            case .tick:
+                guard state.isPopoverOpen else {
+                    return .merge(Self.closedSections.map { section -> Effect<Action> in
+                        switch section {
+                        case .cpu: .send(.cpu(.tick))
+                        }
+                    })
+                }
+                return .merge(
+                    .send(.cpu(.tick)),
+                    .send(.gpu(.tick)),
+                    .send(.memory(.tick)),
+                    .send(.network(.tick)),
+                    .send(.wifi(.tick)),
+                    .send(.storage(.tick)),
+                    .send(.battery(.tick)),
+                    .send(.topApps(.tick)),
+                    .send(.power(.tick)),
+                    .send(.developer(.tick)),
+                    .send(.claudeUsage(.tick))
+                )
+
+            case let .thermalChanged(level):
+                state.thermal = level
+                return .none
+
+            case .cpu, .gpu, .memory, .network, .wifi, .storage, .battery,
+                .topApps, .power, .developer, .claudeUsage:
+                return .none
+            }
+        }
+    }
+
+    /// One tick now, then one per interval. Restarted whenever the popover opens or closes.
+    private func sampling(_ state: State) -> Effect<Action> {
+        let interval = state.isPopoverOpen ? state.openInterval : state.closedInterval
+        let clock = clock
+        return .run { send in
+            await send(.tick)
+            for await _ in clock.timer(interval: interval) {
+                await send(.tick)
+            }
+        }
+        .cancellable(id: CancelID.sampling, cancelInFlight: true)
+    }
+
+    private func watchThermal() -> Effect<Action> {
+        let thermal = thermal
+        return .run { send in
+            await send(.thermalChanged(thermal.current()))
+            for await level in thermal.changes() {
+                await send(.thermalChanged(level))
+            }
+        }
+    }
+}

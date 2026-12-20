@@ -1,27 +1,28 @@
 import AppKit
-import LastreCore
 import SwiftUI
 
-/// Reports whether the popover window is on screen to the sampler.
+/// Reports whether the popover window is on screen.
 ///
 /// `onAppear`/`onDisappear` on `MenuBarExtra(.window)` content are not guaranteed on every
 /// open and close, so the host window's occlusion state backs them.
 struct PopoverVisibility: NSViewRepresentable {
-    let sampler: Sampler
+    let onChange: @MainActor (Bool) -> Void
 
     func makeNSView(context: Context) -> TrackingView {
-        TrackingView(sampler: sampler)
+        TrackingView(onChange: onChange)
     }
 
-    func updateNSView(_ view: TrackingView, context: Context) {}
+    func updateNSView(_ view: TrackingView, context: Context) {
+        view.onChange = onChange
+    }
 
     @MainActor
     final class TrackingView: NSView {
-        private let sampler: Sampler
+        var onChange: @MainActor (Bool) -> Void
         private var observer: NSObjectProtocol?
 
-        init(sampler: Sampler) {
-            self.sampler = sampler
+        init(onChange: @escaping @MainActor (Bool) -> Void) {
+            self.onChange = onChange
             super.init(frame: .zero)
         }
 
@@ -32,7 +33,7 @@ struct PopoverVisibility: NSViewRepresentable {
             if let observer { NotificationCenter.default.removeObserver(observer) }
             observer = nil
             guard let window else {
-                sampler.isPopoverOpen = false
+                onChange(false)
                 return
             }
             observer = NotificationCenter.default.addObserver(
@@ -42,10 +43,10 @@ struct PopoverVisibility: NSViewRepresentable {
             ) { [weak self, weak window] _ in
                 MainActor.assumeIsolated {
                     guard let self, let window else { return }
-                    self.sampler.isPopoverOpen = window.occlusionState.contains(.visible)
+                    self.onChange(window.occlusionState.contains(.visible))
                 }
             }
-            sampler.isPopoverOpen = window.occlusionState.contains(.visible)
+            onChange(window.occlusionState.contains(.visible))
         }
     }
 }

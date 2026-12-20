@@ -1,9 +1,9 @@
-import LastreCore
+import ComposableArchitecture
+import LastreFeatures
 import SwiftUI
 
 struct StorageSection: View {
-    @Environment(AppModel.self) private var app
-    @State private var model = StorageModel()
+    let store: StoreOf<StorageFeature>
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -14,13 +14,13 @@ struct StorageSection: View {
                 Text("Storage", bundle: .module)
                     .font(.headline)
                 Spacer(minLength: 8)
-                if let usage = model.usage {
+                if let usage = store.usage {
                     Text("\(Self.bytes(usage.available)) free", bundle: .module)
                         .font(.headline.bold())
                         .monospacedDigit()
                 }
             }
-            if let usage = model.usage {
+            if let usage = store.usage {
                 GeometryReader { proxy in
                     ZStack(alignment: .leading) {
                         Capsule().fill(.quaternary)
@@ -39,7 +39,6 @@ struct StorageSection: View {
                 .monospacedDigit()
             }
         }
-        .task { await app.sampler.attach(model) }
     }
 
     /// Decimal bytes, as Finder shows them (docs/DESIGN.md).

@@ -1,22 +1,25 @@
+import ComposableArchitecture
+import LastreFeatures
 import SwiftUI
 
 @main
 struct LastreApp: App {
-    @State private var model = AppModel()
+    @MainActor static let store = Store(initialState: AppFeature.State()) { AppFeature() }
+
+    init() {
+        Self.store.send(.appLaunched)
+    }
 
     var body: some Scene {
         MenuBarExtra {
-            PopoverView()
-                .environment(model)
+            PopoverView(store: Self.store)
         } label: {
             MenuBarLabel()
-                .environment(model)
         }
         .menuBarExtraStyle(.window)
 
         Settings {
             SettingsView()
-                .environment(model)
         }
     }
 }

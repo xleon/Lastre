@@ -43,4 +43,15 @@ import Testing
         #expect(history.values.first == 40)
         #expect(history.values.last == 99)
     }
+
+    @Test func equalityIgnoresTheRotationOfTheBuffer() {
+        var rotated = History<Int>(capacity: 3)
+        [9, 1, 2, 3].forEach { rotated.append($0) }
+        var plain = History<Int>(capacity: 3)
+        [1, 2, 3].forEach { plain.append($0) }
+        #expect(rotated.values == plain.values)
+        #expect(rotated == plain)
+        plain.append(4)
+        #expect(rotated != plain)
+    }
 }

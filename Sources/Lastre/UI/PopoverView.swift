@@ -1,11 +1,13 @@
 import AppKit
+import ComposableArchitecture
+import LastreFeatures
 import SwiftUI
 
 struct PopoverView: View {
     static let width: CGFloat = 360
     static let maxScreenFraction: CGFloat = 0.85
 
-    @Environment(AppModel.self) private var model
+    let store: StoreOf<AppFeature>
     @State private var contentHeight: CGFloat = 400
 
     private var maxHeight: CGFloat {
@@ -29,26 +31,27 @@ struct PopoverView: View {
         .scrollBounceBehavior(.basedOnSize)
         .frame(width: Self.width, height: min(contentHeight, maxHeight))
         .background(.ultraThinMaterial)
-        .background { PopoverVisibility(sampler: model.sampler) }
-        .onAppear { model.sampler.isPopoverOpen = true }
-        .onDisappear { model.sampler.isPopoverOpen = false }
+        .background { PopoverVisibility { store.send(.popoverVisibilityChanged($0)) } }
+        .onAppear { store.send(.popoverVisibilityChanged(true)) }
+        .onDisappear { store.send(.popoverVisibilityChanged(false)) }
     }
 
     @ViewBuilder
     private func section(_ id: SectionID) -> some View {
         switch id {
-        case .header: HeaderSection()
-        case .cpu: CPUSection()
-        case .gpu: GPUSection()
-        case .memory: MemorySection()
-        case .network: NetworkSection()
-        case .wifi: WiFiSection()
-        case .storage: StorageSection()
-        case .batteryThermal: BatteryThermalSection()
-        case .topApps: TopAppsSection()
-        case .power: PowerSection()
-        case .developer: DeveloperSection()
-        case .claude: ClaudeSection()
+        case .header: HeaderSection(thermal: store.thermal)
+        case .cpu: CPUSection(store: store.scope(state: \.cpu, action: \.cpu))
+        case .gpu: GPUSection(store: store.scope(state: \.gpu, action: \.gpu))
+        case .memory: MemorySection(store: store.scope(state: \.memory, action: \.memory))
+        case .network: NetworkSection(store: store.scope(state: \.network, action: \.network))
+        case .wifi: WiFiSection(store: store.scope(state: \.wifi, action: \.wifi))
+        case .storage: StorageSection(store: store.scope(state: \.storage, action: \.storage))
+        case .batteryThermal:
+            BatteryThermalSection(store: store.scope(state: \.battery, action: \.battery), thermal: store.thermal)
+        case .topApps: TopAppsSection(store: store.scope(state: \.topApps, action: \.topApps))
+        case .power: PowerSection(store: store.scope(state: \.power, action: \.power))
+        case .developer: DeveloperSection(store: store.scope(state: \.developer, action: \.developer))
+        case .claude: ClaudeSection(store: store.scope(state: \.claudeUsage, action: \.claudeUsage))
         case .footer: FooterSection()
         }
     }
