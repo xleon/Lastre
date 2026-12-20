@@ -5,6 +5,7 @@ struct PopoverView: View {
     static let width: CGFloat = 360
     static let maxScreenFraction: CGFloat = 0.85
 
+    @Environment(AppModel.self) private var model
     @State private var contentHeight: CGFloat = 400
 
     private var maxHeight: CGFloat {
@@ -28,6 +29,9 @@ struct PopoverView: View {
         .scrollBounceBehavior(.basedOnSize)
         .frame(width: Self.width, height: min(contentHeight, maxHeight))
         .background(.ultraThinMaterial)
+        .background { PopoverVisibility(sampler: model.sampler) }
+        .onAppear { model.sampler.isPopoverOpen = true }
+        .onDisappear { model.sampler.isPopoverOpen = false }
     }
 
     @ViewBuilder
