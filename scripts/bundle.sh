@@ -14,6 +14,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
 cp "$BIN/Lastre" "$APP/Contents/MacOS/Lastre"
+iconutil -c icns Assets/AppIcon.iconset -o "$APP/Contents/Resources/AppIcon.icns"
 # SwiftPM resources are looked up through Bundle.module, which fatalErrors if this bundle is missing.
 cp -R "$BIN/Lastre_Lastre.bundle" "$APP/Contents/Resources/"
 
@@ -41,6 +42,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
         <string>zh-Hans</string>
     </array>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>LSUIElement</key><true/>
     <key>NSLocationUsageDescription</key><string>Lastre uses Location Services only to show the Wi-Fi network name. It never reads or stores your location.</string>
     <key>NSLocationWhenInUseUsageDescription</key><string>Lastre uses Location Services only to show the Wi-Fi network name. It never reads or stores your location.</string>
