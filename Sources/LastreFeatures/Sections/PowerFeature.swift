@@ -43,11 +43,13 @@ public struct PowerFeature {
                 .cancellable(id: CancelID.read, cancelInFlight: true)
 
             case let .sampled(summary, fans):
-                state.hasSampled = true
+                if !state.hasSampled {
+                    state.hasSampled = true
+                    state.hasData = summary.chip != nil || summary.gpu != nil || !fans.isEmpty
+                }
                 state.chip = summary.chip
                 state.gpu = summary.gpu
                 state.fans = fans
-                state.hasData = summary.chip != nil || summary.gpu != nil || !fans.isEmpty
                 return .none
 
             case let .setExpanded(isExpanded):

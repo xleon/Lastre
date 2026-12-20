@@ -3,7 +3,7 @@ import Foundation
 /// Private functions of the IOKit HID event system, loaded lazily with `dlsym`.
 ///
 /// Nothing links against them: if Apple removes one, `shared` is `nil`, the temperatures are
-/// hidden and the app keeps launching. See docs/adr/0004-private-system-apis.md.
+/// hidden and the app keeps launching.
 /// Every reference is an opaque pointer; the `Create`/`Copy` functions return +1 objects.
 struct PrivateSymbols: Sendable {
     typealias CreateClient = @convention(c) (CFAllocator?) -> UnsafeRawPointer?

@@ -53,6 +53,24 @@ import Testing
         await store.send(.tick)
     }
 
+    @Test func laterEmptySampleKeepsTheSectionVisible() async {
+        var state = PowerFeature.State()
+        state.isExpanded = true
+        state.hasSampled = true
+        state.chip = TemperatureStat(average: 50, maximum: 60, count: 2)
+        let store = TestStore(initialState: state) {
+            PowerFeature()
+        } withDependencies: {
+            $0.sensors.temperatures = { [] }
+            $0.sensors.fans = { [] }
+        }
+        await store.send(.tick)
+        await store.receive(\.sampled) {
+            $0.chip = nil
+        }
+        #expect(store.state.hasData)
+    }
+
     @Test func collapsingStopsReading() async {
         var state = PowerFeature.State()
         state.isExpanded = true
