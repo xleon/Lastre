@@ -6,7 +6,7 @@ macOS menu bar app (SwiftUI): system monitor, cleanup of simulators, DerivedData
 - Tasks live in nudo (`nudo ls --json` from this folder). Each one says which data to read and where from; the look comes from `docs/DESIGN.md`.
 - Cleanup paths and commands: `~/kDrive/System/Tools/dev-disk-cleanup/dev-disk-cleanup.sh` is the source of truth. Read it, don't modify it.
 - Build: `swift build`; packaged app: `scripts/bundle.sh` → `build/Lastre.app`.
-- Every deletion goes through a confirmation dialog. Never delete booted simulators, worktrees with uncommitted changes, or anything outside the script's paths and `~/Projects`. Worktrees: only with `git worktree remove`.
+- Every deletion goes through a confirmation dialog. Never delete booted simulators, worktrees with uncommitted changes, or anything outside the script's paths and the repositories folder the user picks in Settings. Worktrees: only with `git worktree remove`.
 - Types that read metrics or scan the disk don't depend on SwiftUI and have tests (`swift test`).
 - Reducers and dependency clients live in `LastreFeatures` and are tested with `TestStore`.
 - The UI is localized into nudo's languages (en, es, de, fr, ja, pt-BR, ru, zh-Hans) and follows the user's system language; see "Copy" in `docs/DESIGN.md`.

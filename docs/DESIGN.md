@@ -90,7 +90,7 @@ Three collapsible rows with the same format:
 Categories, from `~/kDrive/System/Tools/dev-disk-cleanup/dev-disk-cleanup.sh` (read it: it is the source of truth for paths and commands):
 - **Simulators**: data of reinstalled apps ✓, logs ✓, SwiftUI preview simulators ✓, simulators without a runtime ✓, erasing the content of large ones ✗, old runtimes ✗.
 - **DerivedData**: orphaned ✓, shared caches ✓, live ✗ (showing "Last used N days ago", from the most recent modification date).
-- **Worktrees**: merged and clean ✓, unmerged or with changes ✗ (those with changes are locked). Detail: `repo · branch · N days ago`.
+- **Worktrees** (git repositories up to two levels below the repositories folder chosen in Settings): merged and clean ✓, unmerged or with changes ✗ (those with changes are locked). Detail: `repo · branch · N days ago`.
 
 ✓ = checked by default, ✗ = unchecked.
 
@@ -104,9 +104,13 @@ Week             ███░░░░░░░░░  23 %   resets Mon 09:00
 ```
 6 pt bar in Claude color, turning yellow above 75 % and red above 90 %. With no data: "No usage data" and a link to Settings.
 
+### Settings
+
+A grouped form, about 420 pt wide: General (Open at login), Sampling interval (1, 2 or 5 s), Repositories folder and Sections (one toggle per section; the header and footer can't be hidden). On first launch, if no repositories folder is set, Lastre asks for it once with a folder picker; if cancelled, the Worktrees row offers to choose it in Settings.
+
 ## Behavior
 
-- Metrics are sampled every 1 s only while the popover is open; while it is closed, only the CPU for the icon (every 2 s).
+- Metrics are sampled every 1 s (configurable: 1, 2 or 5 s) only while the popover is open; while it is closed, only the CPU for the icon (every 2 s).
 - Development block sizes are computed in the background: when the popover opens if the cache is older than 10 min, and with the refresh button. The cache is stored on disk (`~/Library/Caches/Lastre`).
 - Formats: `ByteCountFormatter` (decimal bytes, like Finder; the exception is memory, both the installed RAM in the header and the Memory section, which use `.countStyle = .memory` so a 16 GB Mac reads "16 GB" and not "17.18 GB", and "69.2 / 96 GB" adds up), numbers with the system's regional settings.
 - Animations: only expand/collapse (`.snappy`) and the number transition (`.contentTransition(.numericText())`).

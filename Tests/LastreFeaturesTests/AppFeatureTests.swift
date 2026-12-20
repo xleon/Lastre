@@ -4,15 +4,23 @@ import LastreCore
 import Testing
 @testable import LastreFeatures
 
+/// A fresh `UserDefaults`, so each test starts from the default settings.
+func makeDefaults() -> UserDefaults {
+    UserDefaults(suiteName: "lastre-tests-\(UUID().uuidString)")!
+}
+
 @MainActor
 @Suite struct AppFeatureTests {
     private func makeStore(
         clock: TestClock<Duration>,
+        defaults: UserDefaults = makeDefaults(),
         thermal: ThermalClient = ThermalClient(current: { .nominal }, changes: { AsyncStream { $0.finish() } })
     ) -> TestStoreOf<AppFeature> {
-        let store = TestStore(initialState: AppFeature.State()) {
+        let state = withDependencies { $0.defaultAppStorage = defaults } operation: { AppFeature.State() }
+        let store = TestStore(initialState: state) {
             AppFeature()
         } withDependencies: {
+            $0.defaultAppStorage = defaults
             $0.continuousClock = clock
             $0.thermal = thermal
             $0.date.now = Date(timeIntervalSince1970: 0)
@@ -59,9 +67,12 @@ import Testing
 
     @Test func closedTicksDoNotReachTheOtherSections() async {
         let clock = TestClock()
-        let store = TestStore(initialState: AppFeature.State()) {
+        let defaults = makeDefaults()
+        let state = withDependencies { $0.defaultAppStorage = defaults } operation: { AppFeature.State() }
+        let store = TestStore(initialState: state) {
             AppFeature()
         } withDependencies: {
+            $0.defaultAppStorage = defaults
             $0.continuousClock = clock
         }
         // Any child effect would call an unimplemented client and fail the test.
@@ -71,9 +82,12 @@ import Testing
 
     @Test func aRepeatedVisibilityValueDoesNothing() async {
         let clock = TestClock()
-        let store = TestStore(initialState: AppFeature.State()) {
+        let defaults = makeDefaults()
+        let state = withDependencies { $0.defaultAppStorage = defaults } operation: { AppFeature.State() }
+        let store = TestStore(initialState: state) {
             AppFeature()
         } withDependencies: {
+            $0.defaultAppStorage = defaults
             $0.continuousClock = clock
         }
         await store.send(.popoverVisibilityChanged(false))
@@ -91,5 +105,50 @@ import Testing
         continuation.yield(.serious)
         await store.receive(\.thermalChanged) { $0.thermal = .serious }
         continuation.finish()
+    }
+
+    @Test func aHiddenSectionGetsNoTickButTheCPUAlwaysDoes() async {
+        let clock = TestClock()
+        let defaults = makeDefaults()
+        // Everything but the memory is hidden, the CPU included.
+        let hidden = SectionID.allCases.filter { $0.isHideable && $0 != .memory }.map(\.rawValue)
+        defaults.set(hidden, forKey: "hiddenSections")
+        let state = withDependencies { $0.defaultAppStorage = defaults } operation: { AppFeature.State() }
+        let store = TestStore(initialState: state) {
+            AppFeature()
+        } withDependencies: {
+            $0.defaultAppStorage = defaults
+            $0.continuousClock = clock
+            $0.date.now = Date(timeIntervalSince1970: 0)
+            $0.memory.read = { nil }
+        }
+        // Any other section's tick would be an unreceived action and fail the test.
+        await store.send(.popoverVisibilityChanged(true)) { $0.isPopoverOpen = true }
+        await store.receive(\.tick)
+        await store.receive(\.cpu.tick)
+        await store.receive(\.memory.tick)
+        await store.receive(\.memory.sampled)
+        await store.send(.popoverVisibilityChanged(false)) { $0.isPopoverOpen = false }
+        await store.receive(\.tick)
+        await store.receive(\.cpu.tick)
+        store.exhaustivity = .off
+    }
+
+    @Test func changingTheIntervalRestartsTheLoop() async {
+        let clock = TestClock()
+        let store = makeStore(clock: clock)
+        store.exhaustivity = .off
+        await store.send(.popoverVisibilityChanged(true)) { $0.isPopoverOpen = true }
+        await store.receive(\.tick)
+        await store.send(.settings(.sampleIntervalChanged(5)))
+        await store.receive(\.tick)
+        #expect(store.state.openInterval == .seconds(5))
+
+        await clock.advance(by: .seconds(4))
+        await store.skipReceivedActions()
+        await clock.advance(by: .seconds(1))
+        await store.receive(\.tick)
+        await store.send(.popoverVisibilityChanged(false))
+        await store.skipReceivedActions()
     }
 }
