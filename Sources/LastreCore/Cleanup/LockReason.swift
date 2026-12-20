@@ -13,4 +13,7 @@ public enum LockReason: Codable, Sendable, Hashable {
     case inUse
     /// A worktree with commits that exist nowhere else.
     case unreachableCommits
+    /// A worktree can only be removed from inside the repositories folder of Settings, and it is
+    /// unset, missing or unusable.
+    case reposFolderUnavailable
 }

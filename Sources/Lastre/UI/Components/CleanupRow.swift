@@ -259,6 +259,7 @@ struct CleanupRow: View {
             if let reason { Text("Locked by git: \(reason)", bundle: .module) } else { Text("Locked by git", bundle: .module) }
         case .inUse: Text("In use", bundle: .module)
         case .unreachableCommits: Text("Commits that exist nowhere else", bundle: .module)
+        case .reposFolderUnavailable: Text("The repositories folder is unavailable", bundle: .module)
         }
     }
 }

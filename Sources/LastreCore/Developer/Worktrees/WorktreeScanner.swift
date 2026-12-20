@@ -43,6 +43,8 @@ public struct WorktreesScanner: CleanupScanner {
             } catch let error as CommandError {
                 if case .launchFailed = error { throw CleanupScanError.toolMissing("git") }
                 continue
+            } catch is CleanupScanError {
+                continue  // a broken repository doesn't hide the others
             }
             let candidates = listed.filter { !$0.isPrunable && Self.isShown($0, repo: repo, root: root) }
             guard !candidates.isEmpty else { continue }
@@ -75,16 +77,20 @@ public struct WorktreesScanner: CleanupScanner {
     /// working inside and, for a detached HEAD, commits that exist nowhere else. A folder that can't be
     /// used locks everything.
     public func revalidate(_ items: [CleanupItem]) async -> [CleanupItem.ID: LockReason] {
-        guard usableRoot() != nil else { return Dictionary(uniqueKeysWithValues: items.map { ($0.id, .uncommittedChanges) }) }
+        guard usableRoot() != nil else {
+            return Dictionary(uniqueKeysWithValues: items.map { ($0.id, LockReason.reposFolderUnavailable) })
+        }
         let cwds = await workingDirectories()
         var locks: [CleanupItem.ID: LockReason] = [:]
-        var listings: [URL: [ListedWorktree]] = [:]
+        var listings: [URL: [ListedWorktree]?] = [:]
         for item in items {
             guard case let .gitWorktreeRemove(repo, path)? = item.actions.first else { continue }
-            if listings[repo] == nil { listings[repo] = (try? await worktrees(of: repo)) ?? [] }
+            if listings[repo] == nil { listings[repo] = .some(try? await worktrees(of: repo)) }
+            // git can't say what is in the repository: don't delete from it.
+            guard let listing = listings[repo] ?? nil else { locks[item.id] = .inUse; continue }
             let resolved = PathGuard.resolve(path)
             // Gone since the scan: `git worktree remove` will just fail.
-            guard let worktree = listings[repo]?.first(where: { PathGuard.resolve($0.path) == resolved }) else { continue }
+            guard let worktree = listing.first(where: { PathGuard.resolve($0.path) == resolved }) else { continue }
             if let lock = await lock(for: worktree, repo: repo, isMerged: false, cwds: cwds) { locks[item.id] = lock }
         }
         return locks
@@ -106,7 +112,7 @@ public struct WorktreesScanner: CleanupScanner {
 
     private func worktrees(of repo: URL) async throws -> [ListedWorktree] {
         let result = try await git.run(["worktree", "list", "--porcelain", "-z"], in: repo)
-        guard result.status == 0 else { return [] }
+        guard result.status == 0 else { throw CleanupScanError.failed("git worktree list") }
         return WorktreeList.parse(Data(result.stdout.utf8))
     }
 

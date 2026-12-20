@@ -15,21 +15,21 @@ import Testing
 
     @Test func aMergedCleanWorktreeIsRemovedAndItsBranchIsKept() async throws {
         let fixture = try GitFixture()
-        let repo = try fixture.repository("app")
-        let worktree = try fixture.worktree("done", branch: "done", of: repo)
+        let repo = try await fixture.repository("app")
+        let worktree = try await fixture.worktree("done", branch: "done", of: repo)
         let scanner = fixture.scanner()
         let categories = try await scanner.scan()
 
         let report = await executor(fixture, folder: fixture.root).clean(categories, using: scanner)
         #expect(report.succeeded.count == 1 && report.failed.isEmpty && report.skipped.isEmpty)
         #expect(!FileManager.default.fileExists(atPath: worktree.path))
-        #expect(try fixture.git("branch", "--list", "done", in: repo).contains("done"))
+        #expect(try await fixture.git("branch", "--list", "done", in: repo).contains("done"))
     }
 
     @Test func aWorktreeThatGotChangesAfterTheScanIsSkippedAndSurvives() async throws {
         let fixture = try GitFixture()
-        let repo = try fixture.repository("app")
-        let worktree = try fixture.worktree("busy", branch: "busy", of: repo)
+        let repo = try await fixture.repository("app")
+        let worktree = try await fixture.worktree("busy", branch: "busy", of: repo)
         let scanner = fixture.scanner()
         let categories = try await scanner.scan()
         try fixture.write("unsaved work\n", to: "file", in: worktree)
@@ -41,8 +41,8 @@ import Testing
 
     @Test func nothingIsRemovedWhileTheReposFolderIsUnset() async throws {
         let fixture = try GitFixture()
-        let repo = try fixture.repository("app")
-        let worktree = try fixture.worktree("kept", branch: "kept", of: repo)
+        let repo = try await fixture.repository("app")
+        let worktree = try await fixture.worktree("kept", branch: "kept", of: repo)
         let scanner = fixture.scanner()
         let categories = try await scanner.scan()
 
@@ -54,8 +54,8 @@ import Testing
 
     @Test func nothingIsRemovedOutsideTheCurrentReposFolder() async throws {
         let fixture = try GitFixture()
-        let repo = try fixture.repository("app")
-        let worktree = try fixture.worktree("kept", branch: "kept", of: repo)
+        let repo = try await fixture.repository("app")
+        let worktree = try await fixture.worktree("kept", branch: "kept", of: repo)
         let scanner = fixture.scanner()
         let categories = try await scanner.scan()
 

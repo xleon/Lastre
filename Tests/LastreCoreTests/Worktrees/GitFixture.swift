@@ -21,28 +21,25 @@ final class GitFixture: @unchecked Sendable {
     deinit { try? FileManager.default.removeItem(at: base) }
 
     @discardableResult
-    func git(_ arguments: String..., in directory: URL) throws -> String {
-        let process = Process()
-        process.executableURL = URL(filePath: "/usr/bin/git")
-        process.arguments = ["-C", directory.path, "-c", "user.name=Test", "-c", "user.email=test@example.com",
-                             "-c", "commit.gpgsign=false", "-c", "init.defaultBranch=main"] + arguments
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = Pipe()
-        try process.run()
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-        return String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+    func git(_ arguments: String..., in directory: URL) async throws -> String {
+        // Through `ProcessRunner`, not a blocking `Process`: waiting synchronously inside async tests
+        // would starve the cooperative pool and delay other suites' timers.
+        let result = try await ProcessRunner().run(
+            URL(filePath: "/usr/bin/git"),
+            ["-C", directory.path, "-c", "user.name=Test", "-c", "user.email=test@example.com",
+             "-c", "commit.gpgsign=false", "-c", "init.defaultBranch=main"] + arguments,
+            timeout: .seconds(60))
+        return result.stdout.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// A repository on `main` with one commit that writes `file`.
-    func repository(_ name: String, in parent: URL? = nil) throws -> URL {
+    func repository(_ name: String, in parent: URL? = nil) async throws -> URL {
         let repo = (parent ?? root).appending(path: name)
         try FileManager.default.createDirectory(at: repo, withIntermediateDirectories: true)
-        try git("init", "-q", in: repo)
+        try await git("init", "-q", in: repo)
         try write("base\n", to: "file", in: repo)
-        try git("add", "-A", in: repo)
-        try git("commit", "-q", "-m", "base", in: repo)
+        try await git("add", "-A", in: repo)
+        try await git("commit", "-q", "-m", "base", in: repo)
         return repo
     }
 
@@ -50,18 +47,18 @@ final class GitFixture: @unchecked Sendable {
         try text.write(to: directory.appending(path: file), atomically: true, encoding: .utf8)
     }
 
-    func commit(_ text: String, in directory: URL, message: String = "change") throws {
+    func commit(_ text: String, in directory: URL, message: String = "change") async throws {
         try write(text, to: "file", in: directory)
-        try git("commit", "-q", "-am", message, in: directory)
+        try await git("commit", "-q", "-am", message, in: directory)
     }
 
     /// `git worktree add` of a new branch (or detached) and returns the worktree's path.
-    func worktree(_ name: String, branch: String? = nil, of repo: URL, at parent: URL? = nil) throws -> URL {
+    func worktree(_ name: String, branch: String? = nil, of repo: URL, at parent: URL? = nil) async throws -> URL {
         let path = (parent ?? repo.appending(path: ".claude/worktrees")).appending(path: name)
         if let branch {
-            try git("worktree", "add", "-q", "-b", branch, path.path, in: repo)
+            try await git("worktree", "add", "-q", "-b", branch, path.path, in: repo)
         } else {
-            try git("worktree", "add", "-q", "--detach", path.path, in: repo)
+            try await git("worktree", "add", "-q", "--detach", path.path, in: repo)
         }
         return path
     }
