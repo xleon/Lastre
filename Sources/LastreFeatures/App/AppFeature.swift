@@ -82,7 +82,8 @@ public struct AppFeature {
             case let .popoverVisibilityChanged(isOpen):
                 guard isOpen != state.isPopoverOpen else { return .none }
                 state.isPopoverOpen = isOpen
-                return sampling(state)
+                // Opening the popover refreshes the Development block's stale sizes.
+                return isOpen ? .merge(sampling(state), .send(.developer(.popoverOpened))) : sampling(state)
 
             case .tick:
                 guard state.isPopoverOpen else {

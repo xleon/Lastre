@@ -29,6 +29,8 @@ func makeDefaults() -> UserDefaults {
             $0.memory.read = { nil }
             $0.storage.read = { nil }
             $0.battery.read = { nil }
+            $0.cleanup.scannerIDs = { [] }
+            $0.cleanup.loadCache = { [:] }
         }
         store.exhaustivity = .off
         return store
@@ -46,6 +48,14 @@ func makeDefaults() -> UserDefaults {
         await store.receive(\.memory.tick)
         await clock.advance(by: .seconds(1))
         await store.receive(\.tick)
+        await store.send(.popoverVisibilityChanged(false)) { $0.isPopoverOpen = false }
+        await store.skipReceivedActions()
+    }
+
+    @Test func openingThePopoverRefreshesTheDevelopmentBlock() async {
+        let store = makeStore(clock: TestClock())
+        await store.send(.popoverVisibilityChanged(true)) { $0.isPopoverOpen = true }
+        await store.receive(\.developer.popoverOpened)
         await store.send(.popoverVisibilityChanged(false)) { $0.isPopoverOpen = false }
         await store.skipReceivedActions()
     }
