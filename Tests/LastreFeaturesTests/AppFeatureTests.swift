@@ -24,6 +24,8 @@ func makeDefaults() -> UserDefaults {
             $0.continuousClock = clock
             $0.thermal = thermal
             $0.date.now = Date(timeIntervalSince1970: 0)
+            $0.cpu.read = { CPUSample(ticks: [], load: LoadAverage(one: 0, five: 0, fifteen: 0)) }
+            $0.cpu.topology = { [] }
             $0.gpu.read = { nil }
             $0.network.sample = { NetworkSample(counters: [], uptimeNanos: 0) }
             $0.memory.read = { nil }
@@ -84,10 +86,13 @@ func makeDefaults() -> UserDefaults {
         } withDependencies: {
             $0.defaultAppStorage = defaults
             $0.continuousClock = clock
+            $0.cpu.read = { CPUSample(ticks: [], load: LoadAverage(one: 0, five: 0, fifteen: 0)) }
+            $0.cpu.topology = { [] }
         }
-        // Any child effect would call an unimplemented client and fail the test.
+        // Any other section's effect would call an unimplemented client and fail the test.
         await store.send(.tick)
         await store.receive(\.cpu.tick)
+        await store.receive(\.cpu.sampled) { $0.cpu.load = LoadAverage(one: 0, five: 0, fifteen: 0) }
     }
 
     @Test func aRepeatedVisibilityValueDoesNothing() async {
@@ -121,6 +126,7 @@ func makeDefaults() -> UserDefaults {
         let clock = TestClock()
         let defaults = makeDefaults()
         // Everything but the memory is hidden, the CPU included.
+        let (gate, release) = AsyncStream.makeStream(of: Void.self)
         let hidden = SectionID.allCases.filter { $0.isHideable && $0 != .memory }.map(\.rawValue)
         defaults.set(hidden, forKey: "hiddenSections")
         let state = withDependencies { $0.defaultAppStorage = defaults } operation: { AppFeature.State() }
@@ -130,9 +136,15 @@ func makeDefaults() -> UserDefaults {
             $0.defaultAppStorage = defaults
             $0.continuousClock = clock
             $0.date.now = Date(timeIntervalSince1970: 0)
-            $0.memory.read = { nil }
             $0.cleanup.scannerIDs = { [] }
             $0.cleanup.loadCache = { [:] }
+            $0.cpu.read = { CPUSample(ticks: [], load: LoadAverage(one: 0, five: 0, fifteen: 0)) }
+            $0.cpu.topology = { [] }
+            // Held back until the CPU reading is received, so the two arrive in a fixed order.
+            $0.memory.read = {
+                for await _ in gate { break }
+                return nil
+            }
         }
         // Any other section's tick would be an unreceived action and fail the test.
         await store.send(.popoverVisibilityChanged(true)) { $0.isPopoverOpen = true }
@@ -141,6 +153,8 @@ func makeDefaults() -> UserDefaults {
         await store.receive(\.tick)
         await store.receive(\.cpu.tick)
         await store.receive(\.memory.tick)
+        await store.receive(\.cpu.sampled) { $0.cpu.load = LoadAverage(one: 0, five: 0, fifteen: 0) }
+        release.yield()
         await store.receive(\.memory.sampled)
         await store.send(.popoverVisibilityChanged(false)) { $0.isPopoverOpen = false }
         await store.receive(\.tick)

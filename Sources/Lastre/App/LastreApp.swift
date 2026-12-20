@@ -20,7 +20,7 @@ struct LastreApp: App {
         MenuBarExtra {
             PopoverView(store: Self.store)
         } label: {
-            MenuBarLabel()
+            MenuBarLabel(store: Self.store)
         }
         .menuBarExtraStyle(.window)
 
