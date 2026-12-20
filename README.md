@@ -51,6 +51,10 @@ The UI follows your system language: English, Spanish, German, French, Japanese,
 
 The UI spec lives in [`docs/DESIGN.md`](docs/DESIGN.md), and [`AGENTS.md`](AGENTS.md) has the rules for working on the code. Everything on GitHub (code, commits, issues and pull requests) is in English.
 
+## Credits
+
+App icon: the `weight` glyph from Material Design Icons (Pictogrammers), Apache License 2.0, via Nerd Fonts. See [`Assets/LICENSE-MDI.txt`](Assets/LICENSE-MDI.txt).
+
 ## License
 
 [MIT](LICENSE)
