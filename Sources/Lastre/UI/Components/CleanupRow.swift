@@ -18,6 +18,8 @@ struct CleanupRow: View {
     let symbol: String
     let title: Text
     let tint: Color
+    /// What the collapsed row says when the section's tool is missing, if more specific than the generic text ("Requires Xcode").
+    var toolMissingText: Text?
     let presentation: (String) -> CleanupCategoryPresentation
 
     private static let maxListedNames = 8
@@ -113,7 +115,8 @@ struct CleanupRow: View {
             }
         } else if let error = store.error, store.snapshot == nil {
             switch error {
-            case .toolMissing: Text("Required tool not found", bundle: .module)
+            case .toolMissing:
+                if let toolMissingText { toolMissingText } else { Text("Required tool not found", bundle: .module) }
             case .failed: Text("Couldn't scan", bundle: .module)
             }
         } else if store.safeBytes > 0 {

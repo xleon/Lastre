@@ -1,4 +1,5 @@
 import ComposableArchitecture
+import LastreCore
 import LastreFeatures
 import SwiftUI
 
@@ -32,7 +33,6 @@ struct DeveloperSection: View {
             ForEach(store.scope(state: \.sections, action: \.sections)) { section in
                 row(for: section)
             }
-            SimulatorsSection()
             DerivedDataSection()
             WorktreesSection()
         }
@@ -41,7 +41,9 @@ struct DeveloperSection: View {
     /// Each cleanup section adds a case here when it registers its scanner.
     @ViewBuilder
     private func row(for section: StoreOf<CleanupSectionFeature>) -> some View {
-        switch section.id {
+        switch section.state.id {
+        case SimulatorScanner.id:
+            SimulatorsSection(store: section)
         default:
             // The debug scanner (`LASTRE_FAKE_CLEANUP=1`): canned data, verbatim text.
             CleanupRow(
