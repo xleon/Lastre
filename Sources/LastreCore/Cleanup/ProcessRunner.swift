@@ -25,7 +25,12 @@ public protocol CommandRunning: Sendable {
 /// Runs `Process` with both pipes drained concurrently (so large JSON doesn't block), a timeout and
 /// cancellation. On either, the process gets SIGTERM and, 2 s later, SIGKILL.
 public struct ProcessRunner: CommandRunning {
-    public init() {}
+    /// Variables set on top of the app's own environment (e.g. a `PATH` for the child).
+    public var environment: [String: String]
+
+    public init(environment: [String: String] = [:]) {
+        self.environment = environment
+    }
 
     public func run(_ executable: URL, _ arguments: [String], timeout: Duration) async throws -> CommandResult {
         try Task.checkCancellation()
@@ -36,6 +41,7 @@ public struct ProcessRunner: CommandRunning {
         // `git status` must not take `index.lock` in worktrees agents are working in, nor ask for credentials.
         environment["GIT_OPTIONAL_LOCKS"] = "0"
         environment["GIT_TERMINAL_PROMPT"] = "0"
+        environment.merge(self.environment) { _, new in new }
         process.environment = environment
         let stdout = Pipe()
         let stderr = Pipe()
