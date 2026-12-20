@@ -1,0 +1,96 @@
+import Foundation
+
+/// The allowlist every deletion is checked against. The roots are the exact paths the script
+/// (`dev-disk-cleanup.sh`) touches; anything else throws. Symlinks and `..` are resolved before
+/// comparing, so a link inside a root that points outside it is rejected.
+public struct PathGuard: Sendable {
+    public enum Violation: Error, Equatable, Sendable {
+        case outsideAllowlist(String)
+        case notStrictlyBelowRoot(String)
+        case notAllowed(String)
+    }
+
+    private let roots: [URL]
+    private let projects: URL
+
+    public init(home: URL) {
+        let developer = home.appending(path: "Library/Developer", directoryHint: .isDirectory)
+        let caches = home.appending(path: "Library/Caches", directoryHint: .isDirectory)
+        roots = [
+            developer.appending(path: "CoreSimulator/Devices"),
+            developer.appending(path: "Xcode/DerivedData"),
+            developer.appending(path: "Xcode/DocumentationCache"),
+            developer.appending(path: "Xcode/UserData/Previews"),
+            caches.appending(path: "org.carthage.CarthageKit/DerivedData"),
+            caches.appending(path: "org.swift.swiftpm"),
+        ].map(Self.resolve)
+        projects = Self.resolve(home.appending(path: "Projects", directoryHint: .isDirectory))
+    }
+
+    /// Anything the action would touch must pass: a root or anything below it to empty a directory,
+    /// strictly below a root to remove one.
+    public func validate(_ action: CleanupAction) throws {
+        switch action {
+        case let .emptyDirectory(url):
+            let path = Self.resolve(url)
+            guard roots.contains(where: { Self.isInside(path, of: $0, strictly: false) }) else {
+                throw Violation.outsideAllowlist(path.path)
+            }
+        case let .removeDirectory(url):
+            let path = Self.resolve(url)
+            guard roots.contains(where: { Self.isInside(path, of: $0, strictly: true) }) else {
+                // Either a root itself (which must be emptied, not removed) or somewhere else entirely.
+                throw roots.contains(path)
+                    ? Violation.notStrictlyBelowRoot(path.path)
+                    : Violation.outsideAllowlist(path.path)
+            }
+        case let .simctl(arguments):
+            guard Self.isAllowed(simctl: arguments) else {
+                throw Violation.notAllowed("simctl " + arguments.joined(separator: " "))
+            }
+        case let .gitWorktreeRemove(repo, path):
+            // Only worktrees under ~/Projects, and never the project's own checkout.
+            let repo = Self.resolve(repo)
+            let path = Self.resolve(path)
+            guard Self.isInside(repo, of: projects, strictly: true) else {
+                throw Violation.outsideAllowlist(repo.path)
+            }
+            guard Self.isInside(path, of: projects, strictly: true), path != repo else {
+                throw Violation.outsideAllowlist(path.path)
+            }
+        }
+    }
+
+    /// The `simctl` invocations the script makes: `erase`, `delete`, `runtime delete` and the
+    /// preview set. Nothing else.
+    static func isAllowed(simctl arguments: [String]) -> Bool {
+        guard let first = arguments.first else { return false }
+        switch first {
+        case "erase", "delete": return arguments.count == 2
+        case "runtime": return arguments.count == 3 && arguments[1] == "delete"
+        case "--set": return arguments == ["--set", "previews", "delete", "all"]
+        default: return false
+        }
+    }
+
+    /// Standardizes `..` and resolves symlinks, also in the part of the path that doesn't exist yet:
+    /// the deepest existing ancestor is resolved and the rest is appended.
+    static func resolve(_ url: URL) -> URL {
+        var existing = url.standardizedFileURL
+        var rest: [String] = []
+        while !FileManager.default.fileExists(atPath: existing.path), existing.pathComponents.count > 1 {
+            rest.insert(existing.lastPathComponent, at: 0)
+            existing = existing.deletingLastPathComponent()
+        }
+        var resolved = existing.resolvingSymlinksInPath()
+        for component in rest { resolved.append(path: component) }
+        return resolved.standardizedFileURL
+    }
+
+    static func isInside(_ path: URL, of root: URL, strictly: Bool) -> Bool {
+        let path = path.pathComponents
+        let root = root.pathComponents
+        guard path.count >= root.count, Array(path.prefix(root.count)) == root else { return false }
+        return !strictly || path.count > root.count
+    }
+}
