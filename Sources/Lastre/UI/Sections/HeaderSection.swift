@@ -2,7 +2,7 @@ import LastreCore
 import SwiftUI
 
 struct HeaderSection: View {
-    @Environment(AppModel.self) private var model
+    let thermal: ThermalLevel
     @Environment(\.openSettings) private var openSettings
 
     private let info = SystemInfo.current()
@@ -29,7 +29,7 @@ struct HeaderSection: View {
                 }
             }
             Spacer(minLength: 0)
-            ThermalPill(level: model.thermal.level)
+            ThermalPill(level: thermal)
             Menu {
                 Button("Settings") { AppActions.openSettings(openSettings) }
                 Button("Activity Monitor") { AppActions.openActivityMonitor() }

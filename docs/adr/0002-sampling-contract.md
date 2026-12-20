@@ -1,6 +1,6 @@
 # 2. Sampling contract
 
-Status: accepted
+Status: superseded by [0003](0003-composable-architecture.md)
 
 ## Context
 

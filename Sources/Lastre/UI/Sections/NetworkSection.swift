@@ -1,9 +1,9 @@
-import LastreCore
+import ComposableArchitecture
+import LastreFeatures
 import SwiftUI
 
 struct NetworkSection: View {
-    @Environment(AppModel.self) private var app
-    @State private var network = NetworkModel()
+    let store: StoreOf<NetworkFeature>
 
     var body: some View {
         MetricRow(
@@ -14,23 +14,22 @@ struct NetworkSection: View {
             subtitle: up
         ) {
             SparklineChart(
-                primary: network.downHistory.values,
-                secondary: network.upHistory.values,
+                primary: store.downHistory.values,
+                secondary: store.upHistory.values,
                 tint: .cyan
             )
         }
-        .task { await app.sampler.attach(network) }
     }
 
     // Verbatim: arrows, dash and "/s" are the same in every language, and the catalog's symbol
     // generation rejects keys made only of those characters.
     private var down: Text {
-        guard let rate = network.down else { return Text(verbatim: "—") }
+        guard let rate = store.down else { return Text(verbatim: "—") }
         return Text(verbatim: "↓ \(Self.format(rate))/s")
     }
 
     private var up: Text? {
-        guard let rate = network.up else { return nil }
+        guard let rate = store.up else { return nil }
         return Text(verbatim: "↑ \(Self.format(rate))/s")
     }
 

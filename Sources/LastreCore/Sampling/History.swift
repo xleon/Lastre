@@ -33,3 +33,10 @@ public struct History<Value: Sendable>: Sendable {
     public var count: Int { storage.count }
     public var isEmpty: Bool { storage.isEmpty }
 }
+
+/// Equal when they hold the same samples in the same order, whatever the ring's internal rotation.
+extension History: Equatable where Value: Equatable {
+    public static func == (lhs: History, rhs: History) -> Bool {
+        lhs.capacity == rhs.capacity && lhs.values == rhs.values
+    }
+}

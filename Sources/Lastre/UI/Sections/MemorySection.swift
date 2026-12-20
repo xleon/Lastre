@@ -1,11 +1,11 @@
 import Foundation
+import ComposableArchitecture
 import LastreCore
+import LastreFeatures
 import SwiftUI
 
 struct MemorySection: View {
-    @Environment(AppModel.self) private var appModel
-    @State private var model = MemoryModel()
-    @State private var isExpanded = false
+    @Bindable var store: StoreOf<MemoryFeature>
 
     var body: some View {
         MetricRow(
@@ -14,24 +14,23 @@ struct MemorySection: View {
             tint: .purple,
             value: valueText,
             subtitle: pressureText,
-            isExpanded: $isExpanded
+            isExpanded: $store.isExpanded.sending(\.setExpanded)
         ) {
-            SparklineChart(primary: model.history.values, tint: .purple, yDomain: 0...100)
+            SparklineChart(primary: store.history.values, tint: .purple, yDomain: 0...100)
         } detail: {
-            if let stats = model.stats {
+            if let stats = store.stats {
                 MemoryDetail(stats: stats)
             }
         }
-        .task { await appModel.sampler.attach(model) }
     }
 
     private var valueText: Text {
-        guard let stats = model.stats else { return Text(verbatim: "–") }
+        guard let stats = store.stats else { return Text(verbatim: "–") }
         return Text(verbatim: "\(Self.used(stats.used)) / \(Self.total(stats.total))")
     }
 
     private var pressureText: Text? {
-        guard let pressure = model.pressure else { return nil }
+        guard let pressure = store.pressure else { return nil }
         let state: Text
         switch pressure {
         case .normal: state = Text("Normal", bundle: .module).foregroundStyle(.green)

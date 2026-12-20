@@ -30,13 +30,4 @@ import Testing
         #expect(usage.total > 0)
         #expect(usage.used <= usage.total)
     }
-
-    @MainActor @Test func modelThrottlesReads() async {
-        let model = StorageModel(minimumInterval: 3600)
-        await model.sample()
-        let first = model.usage
-        #expect(first != nil)
-        await model.sample()
-        #expect(model.usage == first)
-    }
 }
