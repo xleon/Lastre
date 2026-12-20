@@ -69,6 +69,64 @@ import Testing
         #expect(store.state.totalReclaimable == 130)
     }
 
+    @Test func aCachedSnapshotMadeForAnotherFolderIsIgnoredAndScannedAgain() async {
+        // Fresh by time, but scanned from another repositories folder.
+        let other = CleanupSnapshot(
+            scannedAt: Self.now.addingTimeInterval(-60), categories: Self.categories, key: "/old/folder")
+        let store = TestStore(initialState: DeveloperFeature.State()) {
+            DeveloperFeature()
+        } withDependencies: {
+            $0.date.now = Self.now
+            $0.cleanup.scannerIDs = { ["worktrees"] }
+            $0.cleanup.cacheKey = { _ in "/new/folder" }
+            $0.cleanup.loadCache = { ["worktrees": other] }
+            $0.cleanup.scan = { _ in [] }
+            $0.cleanup.saveCache = { _, _ in }
+        }
+        await store.send(.popoverOpened) {
+            $0.sections = [CleanupSectionFeature.State(id: "worktrees")]
+            $0.hasLoadedCache = true
+        }
+        await store.receive(\.cacheLoaded)
+        #expect(store.state.sections[id: "worktrees"]?.snapshot == nil)
+        await store.receive(\.sections[id: "worktrees"].refreshIfStale) { $0.sections[id: "worktrees"]?.isScanning = true }
+        await store.receive(\.sections[id: "worktrees"].scanFinished) {
+            $0.sections[id: "worktrees"]?.isScanning = false
+            $0.sections[id: "worktrees"]?.snapshot = CleanupSnapshot(scannedAt: Self.now, categories: [], key: "/new/folder")
+        }
+    }
+
+    @Test func aFreshSnapshotWithTheCurrentKeyIsNotScannedAgain() async {
+        var fresh = Self.snapshot(at: Self.now.addingTimeInterval(-60))
+        fresh.key = "/folder"
+        let store = TestStore(initialState: CleanupSectionFeature.State(id: "worktrees", snapshot: fresh)) {
+            CleanupSectionFeature()
+        } withDependencies: {
+            $0.date.now = Self.now
+            $0.cleanup.cacheKey = { _ in "/folder" }
+        }
+        await store.send(.refreshIfStale)
+    }
+
+    @Test func aFreshSnapshotOfAnotherFolderIsScannedOnRefreshIfStale() async {
+        var fresh = Self.snapshot(at: Self.now.addingTimeInterval(-60))
+        fresh.key = "/old"
+        let store = TestStore(initialState: CleanupSectionFeature.State(id: "worktrees", snapshot: fresh)) {
+            CleanupSectionFeature()
+        } withDependencies: {
+            $0.date.now = Self.now
+            $0.cleanup.cacheKey = { _ in "/new" }
+            $0.cleanup.scan = { _ in [] }
+            $0.cleanup.saveCache = { _, _ in }
+        }
+        await store.send(.refreshIfStale) { $0.isScanning = true }
+        await store.receive(\.scanFinished) {
+            $0.isScanning = false
+            $0.snapshot = CleanupSnapshot(scannedAt: Self.now, categories: [], key: "/new")
+            $0.selection = []
+        }
+    }
+
     @Test func totalsExcludeLockedItemsAndCountEverySection() {
         var state = DeveloperFeature.State()
         state.sections = [

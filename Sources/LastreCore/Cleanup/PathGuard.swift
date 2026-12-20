@@ -8,12 +8,20 @@ public struct PathGuard: Sendable {
         case outsideAllowlist(String)
         case notStrictlyBelowRoot(String)
         case notAllowed(String)
+        /// A worktree removal while no usable repositories folder is set in Settings.
+        case reposFolderUnavailable
     }
 
     private let roots: [URL]
-    private let projects: URL
+    private let home: URL
+    private let reposFolder: @Sendable () -> URL?
 
-    public init(home: URL) {
+    /// `reposFolder` returns the repositories folder from Settings, read again on every validation so a
+    /// change takes effect at once. Worktrees can only be removed from inside it; while it is unset
+    /// (the default) or unusable, every worktree removal is rejected.
+    public init(home: URL, reposFolder: @escaping @Sendable () -> URL? = { nil }) {
+        self.home = home
+        self.reposFolder = reposFolder
         let developer = home.appending(path: "Library/Developer", directoryHint: .isDirectory)
         let caches = home.appending(path: "Library/Caches", directoryHint: .isDirectory)
         roots = [
@@ -24,7 +32,6 @@ public struct PathGuard: Sendable {
             caches.appending(path: "org.carthage.CarthageKit/DerivedData"),
             caches.appending(path: "org.swift.swiftpm"),
         ].map(Self.resolve)
-        projects = Self.resolve(home.appending(path: "Projects", directoryHint: .isDirectory))
     }
 
     /// Anything the action would touch must pass: a root or anything below it to empty a directory,
@@ -49,7 +56,11 @@ public struct PathGuard: Sendable {
                 throw Violation.notAllowed("simctl " + arguments.joined(separator: " "))
             }
         case let .gitWorktreeRemove(repo, path):
-            // Only worktrees under ~/Projects, and never the project's own checkout.
+            // Only worktrees inside the repositories folder from Settings, and never the project's own checkout.
+            guard let folder = reposFolder(), ReposFolderValidator.validate(folder, home: home) == nil else {
+                throw Violation.reposFolderUnavailable
+            }
+            let projects = Self.resolve(folder)
             let repo = Self.resolve(repo)
             let path = Self.resolve(path)
             guard Self.isInside(repo, of: projects, strictly: true) else {

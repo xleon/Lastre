@@ -39,6 +39,29 @@ func makeDefaults() -> UserDefaults {
         return store
     }
 
+    @Test func choosingARepositoriesFolderScansTheWorktreesAgain() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let scans = LockIsolated(0)
+        let store = makeStore(clock: TestClock())
+        store.dependencies.cleanup.scannerIDs = { [WorktreesScanner.scannerID] }
+        store.dependencies.cleanup.scan = { _ in scans.withValue { $0 += 1 }; return [] }
+        store.dependencies.cleanup.saveCache = { _, _ in }
+
+        // Without registered sections (the popover never opened) there is nothing to refresh.
+        await store.send(.settings(.reposFolderChosen(folder)))
+        #expect(scans.value == 0)
+
+        await store.send(.developer(.popoverOpened))
+        await store.skipReceivedActions()
+        let before = scans.value
+        await store.send(.settings(.reposFolderChosen(folder)))
+        await store.receive(\.developer.sections[id: WorktreesScanner.scannerID].refresh)
+        await store.skipReceivedActions()
+        #expect(scans.value == before + 1)
+    }
+
     @Test func ticksImmediatelyAndEverySecondWhileOpen() async {
         let clock = TestClock()
         let store = makeStore(clock: clock)

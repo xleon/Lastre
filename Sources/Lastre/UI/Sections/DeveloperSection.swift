@@ -34,7 +34,6 @@ struct DeveloperSection: View {
                 row(for: section)
             }
             DerivedDataSection()
-            WorktreesSection()
         }
     }
 
@@ -44,6 +43,8 @@ struct DeveloperSection: View {
         switch section.state.id {
         case SimulatorScanner.id:
             SimulatorsSection(store: section)
+        case WorktreesScanner.scannerID:
+            WorktreesSection(store: section, reposFolder: store.reposFolder)
         default:
             // The debug scanner (`LASTRE_FAKE_CLEANUP=1`): canned data, verbatim text.
             CleanupRow(

@@ -1,4 +1,5 @@
 import ComposableArchitecture
+import Foundation
 import LastreCore
 
 /// The "Development" block: one `CleanupSectionFeature` per registered scanner. Sizes are computed
@@ -9,6 +10,8 @@ public struct DeveloperFeature {
     public struct State: Equatable {
         public internal(set) var sections: IdentifiedArrayOf<CleanupSectionFeature.State> = []
         var hasLoadedCache = false
+        /// The repositories folder from Settings: the Worktrees row depends on it.
+        @SharedReader(.reposFolder) public var reposFolder: URL?
 
         public init() {}
 
@@ -49,7 +52,8 @@ public struct DeveloperFeature {
 
             case let .cacheLoaded(snapshots):
                 for id in state.sections.ids where state.sections[id: id]?.snapshot == nil {
-                    if let snapshot = snapshots[id] {
+                    // A snapshot made under another key (another repositories folder) isn't shown.
+                    if let snapshot = snapshots[id], snapshot.key == cleanup.cacheKey(id) {
                         state.sections[id: id] = CleanupSectionFeature.State(id: id, snapshot: snapshot)
                     }
                 }

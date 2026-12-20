@@ -4,10 +4,14 @@ import Foundation
 public struct CleanupSnapshot: Codable, Sendable, Equatable {
     public var scannedAt: Date
     public var categories: [CleanupCategory]
+    /// What the scan depended on besides time (`CleanupScanner.cacheKey`); a snapshot whose key no
+    /// longer matches is stale. Missing in files written before it existed, which reads as `nil`.
+    public var key: String?
 
-    public init(scannedAt: Date, categories: [CleanupCategory]) {
+    public init(scannedAt: Date, categories: [CleanupCategory], key: String? = nil) {
         self.scannedAt = scannedAt
         self.categories = categories
+        self.key = key
     }
 
     /// The cache is refreshed when the popover opens if it is older than 10 minutes (docs/DESIGN.md).
