@@ -25,10 +25,20 @@ import Testing
             let localizations = entry["localizations"] as? [String: Any] ?? [:]
             for language in Self.languages {
                 let localization = localizations[language] as? [String: Any]
-                let unit = localization?["stringUnit"] as? [String: Any]
-                let text = unit?["value"] as? String ?? ""
-                #expect(unit?["state"] as? String == "translated", "\(key) [\(language)] is not translated")
-                #expect(!text.isEmpty, "\(key) [\(language)] is empty")
+                var units: [[String: Any]] = []
+                if let unit = localization?["stringUnit"] as? [String: Any] {
+                    units = [unit]
+                } else if let plural = (localization?["variations"] as? [String: Any])?["plural"] as? [String: Any] {
+                    // Plural variations: every category must be translated.
+                    units = plural.values.compactMap { ($0 as? [String: Any])?["stringUnit"] as? [String: Any] }
+                    #expect(units.count == plural.count && plural["other"] != nil, "\(key) [\(language)] has an incomplete plural")
+                }
+                #expect(!units.isEmpty, "\(key) [\(language)] is missing")
+                for unit in units {
+                    let text = unit["value"] as? String ?? ""
+                    #expect(unit["state"] as? String == "translated", "\(key) [\(language)] is not translated")
+                    #expect(!text.isEmpty, "\(key) [\(language)] is empty")
+                }
             }
         }
     }
