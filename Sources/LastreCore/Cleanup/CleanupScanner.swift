@@ -10,6 +10,10 @@ public protocol CleanupScanner: Sendable {
     /// tool it needs is missing.
     func scan() async throws -> [CleanupCategory]
 
+    /// What a snapshot of this scanner depends on besides time (the repositories folder, for worktrees).
+    /// A snapshot saved under another key is ignored.
+    var cacheKey: String? { get }
+
     /// Reads the current state of the items and returns the locks that apply now (a simulator that
     /// booted since the scan, a worktree that got changes). Items missing from the result are free.
     func revalidate(_ items: [CleanupItem]) async -> [CleanupItem.ID: LockReason]
@@ -19,6 +23,8 @@ public protocol CleanupScanner: Sendable {
 }
 
 extension CleanupScanner {
+    public var cacheKey: String? { nil }
+
     public func didDelete(_ itemID: CleanupItem.ID) async {}
 }
 

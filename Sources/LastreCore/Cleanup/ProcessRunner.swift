@@ -50,12 +50,15 @@ public struct ProcessRunner: CommandRunning {
         process.standardInput = FileHandle.nullDevice
 
         let control = Control(process)
-        let outTask = Task.detached { (try? stdout.fileHandleForReading.readToEnd()) ?? Data() }
-        let errTask = Task.detached { (try? stderr.fileHandleForReading.readToEnd()) ?? Data() }
-        let timer = Task {
-            try await Task.sleep(for: timeout)
-            control.stop(timedOut: true)
-        }
+        // Draining and the timeout run on dispatch queues, not on the cooperative pool: blocking reads
+        // there (or a busy pool) would delay the timeout or starve other tasks.
+        async let outData = Self.readToEnd(stdout.fileHandleForReading)
+        async let errData = Self.readToEnd(stderr.fileHandleForReading)
+        let timer = DispatchSource.makeTimerSource(queue: Self.queue)
+        timer.schedule(deadline: .now() + .nanoseconds(Int(clamping: timeout.components.seconds * 1_000_000_000
+            + timeout.components.attoseconds / 1_000_000_000)))
+        timer.setEventHandler { control.stop(timedOut: true) }
+        timer.resume()
         defer { timer.cancel() }
 
         do {
@@ -82,8 +85,8 @@ public struct ProcessRunner: CommandRunning {
             throw CommandError.launchFailed(String(describing: error))
         }
 
-        let out = await outTask.value
-        let err = await errTask.value
+        let out = await outData
+        let err = await errData
         if control.state.timedOut { throw CommandError.timedOut }
         if control.state.cancelled { throw CancellationError() }
         return CommandResult(
@@ -91,6 +94,15 @@ public struct ProcessRunner: CommandRunning {
             stdout: String(decoding: out, as: UTF8.self),
             stderr: String(decoding: err, as: UTF8.self)
         )
+    }
+
+    /// Where pipes are drained and timers fire; concurrent, so a blocked read never holds up a timer.
+    private static let queue = DispatchQueue(label: "lastre.process-runner", attributes: .concurrent)
+
+    private static func readToEnd(_ handle: FileHandle) async -> Data {
+        await withCheckedContinuation { continuation in
+            queue.async { continuation.resume(returning: (try? handle.readToEnd()) ?? Data()) }
+        }
     }
 
     /// Serializes launch against stop so a cancellation can't race the process starting.
@@ -120,8 +132,7 @@ public struct ProcessRunner: CommandRunning {
                 return process.processIdentifier
             }
             guard let pid else { return }
-            Task.detached {
-                try? await Task.sleep(for: .seconds(2))
+            ProcessRunner.queue.asyncAfter(deadline: .now() + 2) {
                 if kill(pid, 0) == 0 { kill(pid, SIGKILL) }
             }
         }

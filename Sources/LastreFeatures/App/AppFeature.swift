@@ -112,6 +112,11 @@ public struct AppFeature {
                 state.thermal = level
                 return .none
 
+            case .settings(.reposFolderChosen):
+                // A new repositories folder changes what the Worktrees row shows: scan it again.
+                guard state.developer.sections[id: WorktreesScanner.scannerID] != nil else { return .none }
+                return .send(.developer(.sections(.element(id: WorktreesScanner.scannerID, action: .refresh))))
+
             case .settings(.sampleIntervalChanged):
                 return state.isPopoverOpen ? sampling(state) : .none
 

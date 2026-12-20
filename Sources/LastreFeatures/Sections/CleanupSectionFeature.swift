@@ -94,13 +94,14 @@ public struct CleanupSectionFeature {
 
             case .refreshIfStale:
                 if state.isScanning || state.isDeleting { return .none }
-                if let snapshot = state.snapshot, !snapshot.isStale(now: now) { return .none }
+                if let snapshot = state.snapshot,
+                   !snapshot.isStale(now: now), snapshot.key == cleanup.cacheKey(state.id) { return .none }
                 return scan(&state)
 
             case let .scanFinished(.success(categories)):
                 state.isScanning = false
                 state.error = nil
-                let snapshot = CleanupSnapshot(scannedAt: now, categories: categories)
+                let snapshot = CleanupSnapshot(scannedAt: now, categories: categories, key: cleanup.cacheKey(state.id))
                 state.updateSelection(for: snapshot)
                 state.snapshot = snapshot
                 let id = state.id

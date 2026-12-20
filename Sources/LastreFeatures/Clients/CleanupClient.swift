@@ -15,6 +15,8 @@ public struct CleanupClient: Sendable {
     public var scannerIDs: @Sendable () -> [String]
     /// Scans one section and applies the Xcode lock to its sensitive categories.
     public var scan: @Sendable (_ scannerID: String) async throws -> [CleanupCategory]
+    /// What a snapshot of the scanner depends on besides time (see `CleanupScanner.cacheKey`), now.
+    public var cacheKey: @Sendable (_ scannerID: String) -> String?
     public var loadCache: @Sendable () async -> [String: CleanupSnapshot]
     public var saveCache: @Sendable (_ scannerID: String, _ snapshot: CleanupSnapshot) async -> Void
     /// Deletes what `categories` holds (only what was selected). The stream ends with `.finished`.
@@ -23,12 +25,14 @@ public struct CleanupClient: Sendable {
     public init(
         scannerIDs: @escaping @Sendable () -> [String],
         scan: @escaping @Sendable (String) async throws -> [CleanupCategory],
+        cacheKey: @escaping @Sendable (String) -> String? = { _ in nil },
         loadCache: @escaping @Sendable () async -> [String: CleanupSnapshot],
         saveCache: @escaping @Sendable (String, CleanupSnapshot) async -> Void,
         clean: @escaping @Sendable (String, [CleanupCategory]) -> AsyncStream<CleanupEvent>
     ) {
         self.scannerIDs = scannerIDs
         self.scan = scan
+        self.cacheKey = cacheKey
         self.loadCache = loadCache
         self.saveCache = saveCache
         self.clean = clean
@@ -37,22 +41,28 @@ public struct CleanupClient: Sendable {
 
 extension CleanupClient {
     /// The scanners of the app. Each section of the Development block adds its own here, one line.
-    static func registeredScanners() -> [any CleanupScanner] {
+    static func registeredScanners(reposFolder: @escaping @Sendable () -> URL?) -> [any CleanupScanner] {
         var scanners: [any CleanupScanner] = []
         scanners.append(SimulatorScanner(home: FileManager.default.homeDirectoryForCurrentUser))
         // Debug aid: `LASTRE_FAKE_CLEANUP=1` shows canned data to exercise the UI without touching the disk.
         if ProcessInfo.processInfo.environment["LASTRE_FAKE_CLEANUP"] != nil {
             scanners.append(FakeCleanupScanner())
         }
+        scanners.append(WorktreesScanner(root: reposFolder))
         return scanners
     }
 
     /// Wires a list of scanners to the real cache, executor and Xcode check.
-    static func live(scanners: [any CleanupScanner], cacheDirectory: URL, home: URL) -> CleanupClient {
+    static func live(
+        scanners: [any CleanupScanner],
+        cacheDirectory: URL,
+        home: URL,
+        reposFolder: @escaping @Sendable () -> URL?
+    ) -> CleanupClient {
         let byID = Dictionary(scanners.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let runner = ProcessRunner()
         let xcode = PgrepXcodeStatus(runner: runner)
-        let executor = CleanupExecutor(pathGuard: PathGuard(home: home), runner: runner, xcode: xcode)
+        let executor = CleanupExecutor(pathGuard: PathGuard(home: home, reposFolder: reposFolder), runner: runner, xcode: xcode)
         let cache = CleanupCache(directory: cacheDirectory)
         return CleanupClient(
             scannerIDs: { scanners.map(\.id) },
@@ -62,6 +72,7 @@ extension CleanupClient {
                 let xcodeRunning = await xcode.isRunning()
                 return categories.map { $0.locking(xcodeRunning: xcodeRunning) }
             },
+            cacheKey: { id in byID[id]?.cacheKey },
             loadCache: { await cache.load() },
             saveCache: { id, snapshot in await cache.save(snapshot, for: id) },
             clean: { id, categories in
@@ -90,7 +101,13 @@ extension CleanupClient: DependencyKey {
         let home = FileManager.default.homeDirectoryForCurrentUser
         let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
             ?? home.appending(path: "Library/Caches")
-        return .live(scanners: registeredScanners(), cacheDirectory: caches.appending(path: "Lastre"), home: home)
+        // The repositories folder from Settings, read at the moment it is needed (never cached here).
+        let reposFolder: @Sendable () -> URL? = { SharedReader(.reposFolder).wrappedValue }
+        return .live(
+            scanners: registeredScanners(reposFolder: reposFolder),
+            cacheDirectory: caches.appending(path: "Lastre"),
+            home: home,
+            reposFolder: reposFolder)
     }()
 
     public static let previewValue: CleanupClient = {
@@ -119,6 +136,7 @@ extension CleanupClient: DependencyKey {
     public static let testValue = CleanupClient(
         scannerIDs: unimplemented("CleanupClient.scannerIDs", placeholder: []),
         scan: unimplemented("CleanupClient.scan", placeholder: []),
+        cacheKey: { _ in nil },
         loadCache: unimplemented("CleanupClient.loadCache", placeholder: [:]),
         saveCache: unimplemented("CleanupClient.saveCache"),
         clean: unimplemented("CleanupClient.clean", placeholder: AsyncStream { $0.finish() })

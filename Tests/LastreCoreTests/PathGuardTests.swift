@@ -3,6 +3,17 @@ import Testing
 @testable import LastreCore
 
 @Suite struct PathGuardTests {
+    /// A setting that changes while the guard is alive.
+    final class Folder: @unchecked Sendable {
+        private let lock = NSLock()
+        private var value: URL?
+        init(_ url: URL?) { value = url }
+        var url: URL? {
+            get { lock.withLock { value } }
+            set { lock.withLock { value = newValue } }
+        }
+    }
+
     /// A fake home with the allowlisted roots created, plus a foreign directory next to it.
     struct Sandbox {
         let base: URL
@@ -88,11 +99,12 @@ import Testing
         }
     }
 
-    @Test func worktreesOnlyBelowProjects() throws {
+    @Test func worktreesOnlyBelowTheReposFolder() throws {
         let sandbox = try Sandbox()
         defer { sandbox.cleanup() }
-        let guardian = PathGuard(home: sandbox.home)
-        let repo = sandbox.home.appending(path: "Projects/repo")
+        let folder = sandbox.home.appending(path: "Projects")
+        let guardian = PathGuard(home: sandbox.home, reposFolder: { folder })
+        let repo = folder.appending(path: "repo")
         try guardian.validate(.gitWorktreeRemove(repo: repo, path: repo.appending(path: ".claude/worktrees/x")))
         #expect(throws: PathGuard.Violation.self) {
             try guardian.validate(.gitWorktreeRemove(repo: repo, path: repo))
@@ -102,6 +114,53 @@ import Testing
         }
         #expect(throws: PathGuard.Violation.self) {
             try guardian.validate(.gitWorktreeRemove(repo: sandbox.outside, path: repo.appending(path: "x")))
+        }
+        // The folder itself is not a repository.
+        #expect(throws: PathGuard.Violation.self) {
+            try guardian.validate(.gitWorktreeRemove(repo: folder, path: folder.appending(path: "x")))
+        }
+    }
+
+    @Test func worktreesFollowTheFolderChosenInSettings() throws {
+        let sandbox = try Sandbox()
+        defer { sandbox.cleanup() }
+        let current = Folder(sandbox.home.appending(path: "Projects"))
+        let guardian = PathGuard(home: sandbox.home, reposFolder: { current.url })
+        let repo = sandbox.home.appending(path: "Projects/repo")
+        let other = sandbox.home.appending(path: "Code/app")
+        try FileManager.default.createDirectory(at: other, withIntermediateDirectories: true)
+        try guardian.validate(.gitWorktreeRemove(repo: repo, path: repo.appending(path: "wt")))
+        #expect(throws: PathGuard.Violation.self) {
+            try guardian.validate(.gitWorktreeRemove(repo: other, path: other.appending(path: "wt")))
+        }
+        // The folder changes between two validations: the old one stops working, the new one starts.
+        current.url = sandbox.home.appending(path: "Code")
+        try guardian.validate(.gitWorktreeRemove(repo: other, path: other.appending(path: "wt")))
+        #expect(throws: PathGuard.Violation.self) {
+            try guardian.validate(.gitWorktreeRemove(repo: repo, path: repo.appending(path: "wt")))
+        }
+    }
+
+    @Test func worktreesAreRejectedWhileTheReposFolderIsUnset() throws {
+        let sandbox = try Sandbox()
+        defer { sandbox.cleanup() }
+        let repo = sandbox.home.appending(path: "Projects/repo")
+        let action = CleanupAction.gitWorktreeRemove(repo: repo, path: repo.appending(path: "wt"))
+        // No folder, by default or explicitly: not even `~/Projects` is assumed.
+        for guardian in [PathGuard(home: sandbox.home), PathGuard(home: sandbox.home, reposFolder: { nil })] {
+            #expect(throws: PathGuard.Violation.reposFolderUnavailable) { try guardian.validate(action) }
+        }
+    }
+
+    @Test func worktreesAreRejectedWhenTheReposFolderIsUnusable() throws {
+        let sandbox = try Sandbox()
+        defer { sandbox.cleanup() }
+        let repo = sandbox.home.appending(path: "Projects/repo")
+        let action = CleanupAction.gitWorktreeRemove(repo: repo, path: repo.appending(path: "wt"))
+        // Missing, too broad (the home folder, `/`).
+        for folder in [sandbox.base.appending(path: "gone"), sandbox.home, URL(filePath: "/")] {
+            let guardian = PathGuard(home: sandbox.home, reposFolder: { folder })
+            #expect(throws: PathGuard.Violation.reposFolderUnavailable) { try guardian.validate(action) }
         }
     }
 }

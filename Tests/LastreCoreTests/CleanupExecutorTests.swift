@@ -49,7 +49,7 @@ import Testing
         }
 
         func executor(runner: RecordingRunner = RecordingRunner(), xcode: Bool = false) -> CleanupExecutor {
-            CleanupExecutor(pathGuard: PathGuard(home: home), runner: runner, xcode: FixedXcode(running: xcode))
+            CleanupExecutor(pathGuard: PathGuard(home: home, reposFolder: { [home] in home.appending(path: "Projects") }), runner: runner, xcode: FixedXcode(running: xcode))
         }
     }
 
