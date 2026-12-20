@@ -18,7 +18,12 @@ extension ProcessClient: DependencyKey {
         let reader = ProcessReader()
         let cache = LockIsolated<[pid_t: AppIdentity]>([:])
         return ProcessClient(
-            snapshot: { await Task.detached { reader.snapshot() }.value },
+            snapshot: {
+                let snapshot = await Task.detached { reader.snapshot() }.value
+                // Forget the pids that are gone, so the cache doesn't grow forever.
+                cache.withValue { $0 = $0.filter { snapshot.samples[$0.key] != nil } }
+                return snapshot
+            },
             identity: { pid in
                 if let cached = cache.value[pid] { return cached }
                 let identity = AppIdentity.resolve(pid: pid)

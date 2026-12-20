@@ -79,14 +79,14 @@ import Testing
             9: Self.sample(0, responsible: 9),
         ])
         let current = Self.snapshot(time: 1_000, [
-            1: Self.sample(100, memory: 10, responsible: 1),
-            2: Self.sample(200, memory: 20, responsible: 1),
-            3: Self.sample(300, memory: 30, responsible: 1),
+            1: Self.sample(250, memory: 10, responsible: 1),
+            2: Self.sample(250, memory: 20, responsible: 1),
+            3: Self.sample(500, memory: 30, responsible: 1),
             9: Self.sample(50, memory: 5, responsible: 9),
         ])
         let usages = TopApps.compute(previous: previous, current: current, timebase: Self.unit)
         #expect(usages.count == 2)
-        #expect(Self.usage(usages, 1) == AppUsage(id: 1, cpu: 0.6, memory: 60))
+        #expect(Self.usage(usages, 1) == AppUsage(id: 1, cpu: 1.0, memory: 60))
         #expect(Self.usage(usages, 9) == AppUsage(id: 9, cpu: 0.05, memory: 5))
     }
 

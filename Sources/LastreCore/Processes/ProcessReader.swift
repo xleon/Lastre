@@ -62,7 +62,7 @@ public struct ProcessReader: Sendable {
     private typealias ResponsibleFunction = @convention(c) (pid_t) -> pid_t
 
     /// `responsibility_get_pid_responsible_for_pid` is a private symbol: it is looked up with
-    /// `dlsym` and, if it's missing, every process is its own responsible (docs/adr/0004).
+    /// `dlsym` and, if it's missing, every process is its own responsible.
     private let responsibleFor: ResponsibleFunction?
 
     public init() {
