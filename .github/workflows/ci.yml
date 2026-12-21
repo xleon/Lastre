@@ -49,6 +49,17 @@ jobs:
       - name: Build the app as Homebrew does
         run: scripts/bundle.sh
 
+      # The app can only read compiled string tables: without them every language falls back to English.
+      - name: Check the translations are compiled
+        run: |
+          resources=build/Lastre.app/Contents/Resources/Lastre_Lastre.bundle/Contents/Resources
+          for lang in en es de fr ja pt-BR ru zh-Hans; do
+            if [ ! -s "$resources/$lang.lproj/Localizable.strings" ]; then
+              echo "::error::$lang.lproj/Localizable.strings is missing from the app's resource bundle"
+              exit 1
+            fi
+          done
+
       # Homebrew deletes the build folder once the app is installed, so the app must find its resources
       # inside Lastre.app. Hide the build folder's copy and check the app is still running after a while.
       - name: Launch the app without the build folder
