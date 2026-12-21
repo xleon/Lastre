@@ -2,6 +2,8 @@
 
 A macOS menu bar app for developers: a system monitor, a cleaner for the dead weight that piles up while building apps, and your Claude subscription usage, all in one popover.
 
+![Lastre: the popover and its expanded sections](docs/images/overview.png)
+
 ## What it shows
 
 - **System**: CPU (with per-core bars), GPU, memory pressure, network, Wi-Fi signal, storage, battery, thermal state, top apps by CPU and memory, and power and temperatures where they can be read.
