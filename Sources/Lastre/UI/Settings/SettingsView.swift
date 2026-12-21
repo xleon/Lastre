@@ -61,10 +61,13 @@ struct SettingsView: View {
         )) {
             Text("Open at login", bundle: .module)
         }
-        .disabled(store.loginItem == .unavailable)
+        .disabled(store.loginItem == .unavailable || store.loginItem == .managedByHomebrew)
 
         if store.loginItem == .unavailable {
             note(Text("Only available in the packaged app.", bundle: .module))
+        }
+        if store.loginItem == .managedByHomebrew {
+            note(Text("Installed with Homebrew: run `brew services start lastre` to open Lastre at login.", bundle: .module))
         }
         if store.loginItem == .requiresApproval {
             note(Text("Allow Lastre in System Settings.", bundle: .module))

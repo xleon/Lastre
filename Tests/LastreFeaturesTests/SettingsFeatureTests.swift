@@ -149,4 +149,14 @@ import Testing
         await store.send(.openLoginItemsTapped)
         #expect(opened.value)
     }
+
+    @Test func homebrewInstallReportsThatBrewServicesManagesLogin() async {
+        let store = makeStore { $0.loginItem = LoginItemClient(
+            status: { .managedByHomebrew },
+            register: {},
+            unregister: {},
+            openSystemSettings: {}
+        ) }
+        await store.send(.onAppear) { $0.loginItem = .managedByHomebrew }
+    }
 }
