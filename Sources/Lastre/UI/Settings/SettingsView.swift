@@ -47,10 +47,27 @@ struct SettingsView: View {
             } header: {
                 Text("Sections", bundle: .module)
             }
+
+            Section {} footer: {
+                versionFooter
+            }
         }
         .formStyle(.grouped)
         .frame(width: 420)
         .onAppear { store.send(.onAppear) }
+    }
+
+    private var versionFooter: some View {
+        Group {
+            if let version = AppVersion.shortVersion(from: Bundle.main.infoDictionary) {
+                Text("Lastre \(version)", bundle: .module)
+            } else {
+                Text("Lastre (development build)", bundle: .module)
+            }
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .frame(maxWidth: .infinity)
     }
 
     @ViewBuilder

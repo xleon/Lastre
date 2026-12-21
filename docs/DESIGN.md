@@ -108,7 +108,7 @@ Week             ███░░░░░░░░░  23 %   resets Mon 09:00
 
 ### Settings
 
-A grouped form, about 420 pt wide: General (Open at login; when the app runs from the Homebrew formula's keg, the toggle is disabled with a note pointing to `brew services start lastre`, because its own login item would point at the versioned Cellar path that `brew upgrade` removes), Sampling interval (1, 2 or 5 s), Repositories folder and Sections (one toggle per section; the header and footer can't be hidden). On first launch, if no repositories folder is set, Lastre asks for it once with a folder picker; if cancelled, the Worktrees row offers to choose it in Settings.
+A grouped form, about 420 pt wide: General (Open at login; when the app runs from the Homebrew formula's keg, the toggle is disabled with a note pointing to `brew services start lastre`, because its own login item would point at the versioned Cellar path that `brew upgrade` removes), Sampling interval (1, 2 or 5 s), Repositories folder and Sections (one toggle per section; the header and footer can't be hidden). At the very end, the app version in small grey text ("Lastre 0.1.0"; "Lastre (development build)" when there is no bundle). On first launch, if no repositories folder is set, Lastre asks for it once with a folder picker; if cancelled, the Worktrees row offers to choose it in Settings.
 
 ## Behavior
 
