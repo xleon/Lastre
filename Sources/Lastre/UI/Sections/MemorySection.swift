@@ -33,11 +33,11 @@ struct MemorySection: View {
         guard let pressure = store.pressure else { return nil }
         let state: Text
         switch pressure {
-        case .normal: state = Text("Normal", bundle: .module).foregroundStyle(.readableGreen)
-        case .warning: state = Text("Warning", bundle: .module).foregroundStyle(.readableYellow)
-        case .critical: state = Text("Critical", bundle: .module).foregroundStyle(.red)
+        case .normal: state = Text("Normal", bundle: .lastre).foregroundStyle(.readableGreen)
+        case .warning: state = Text("Warning", bundle: .lastre).foregroundStyle(.readableYellow)
+        case .critical: state = Text("Critical", bundle: .lastre).foregroundStyle(.red)
         }
-        return Text("Pressure · \(state)", bundle: .module)
+        return Text("Pressure · \(state)", bundle: .lastre)
     }
 
     private static func formatter(includesUnit: Bool) -> ByteCountFormatter {
@@ -95,7 +95,7 @@ private struct MemoryDetail: View {
                 ForEach(parts) { part in
                     HStack(spacing: 4) {
                         Circle().fill(part.color).frame(width: 7, height: 7)
-                        Text(part.name, bundle: .module)
+                        Text(part.name, bundle: .lastre)
                         Text(Self.bytes(part.bytes))
                     }
                 }
@@ -103,7 +103,7 @@ private struct MemoryDetail: View {
             .font(.caption)
             .lineLimit(1)
 
-            Text("Swap \(Self.bytes(stats.swapUsed)) · Cached files \(Self.bytes(stats.cached))", bundle: .module)
+            Text("Swap \(Self.bytes(stats.swapUsed)) · Cached files \(Self.bytes(stats.cached))", bundle: .lastre)
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

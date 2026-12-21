@@ -35,9 +35,9 @@ struct UsageSection: View {
 
     private var noData: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text("No usage data", bundle: .module)
+            Text("No usage data", bundle: .lastre)
                 .font(.callout)
-            Text(failureText, bundle: .module)
+            Text(failureText, bundle: .lastre)
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -93,10 +93,10 @@ private struct UsageRow: View {
     @ViewBuilder
     private var label: some View {
         switch window.kind {
-        case .session: Text("Session (5 h)", bundle: .module)
-        case .week: Text("Week", bundle: .module)
-        case .month: Text("Month", bundle: .module)
-        case let .days(count): Text("\(count) d", bundle: .module)
+        case .session: Text("Session (5 h)", bundle: .lastre)
+        case .week: Text("Week", bundle: .lastre)
+        case .month: Text("Month", bundle: .lastre)
+        case let .days(count): Text("\(count) d", bundle: .lastre)
         }
     }
 
@@ -112,13 +112,13 @@ private struct UsageRow: View {
             let remaining = Duration.seconds(max(resetsAt.timeIntervalSince(now), 0))
             let time = remaining.formatted(
                 .units(allowed: [.hours, .minutes], width: .narrow, zeroValueUnits: .hide))
-            return Text("resets in \(time)", bundle: .module)
+            return Text("resets in \(time)", bundle: .lastre)
         case .dayAndTime:
             let date = resetsAt.formatted(Date.FormatStyle().weekday(.abbreviated).hour().minute())
-            return Text("resets \(date)", bundle: .module)
+            return Text("resets \(date)", bundle: .lastre)
         case .date:
             let date = resetsAt.formatted(Date.FormatStyle().month(.abbreviated).day())
-            return Text("resets \(date)", bundle: .module)
+            return Text("resets \(date)", bundle: .lastre)
         }
     }
 }

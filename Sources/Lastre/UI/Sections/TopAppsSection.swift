@@ -16,7 +16,7 @@ struct TopAppsSection: View {
                     Image(systemName: "list.number")
                         .font(.system(size: 16))
                         .foregroundStyle(.readableMint)
-                    Text("Top apps", bundle: .module)
+                    Text("Top apps", bundle: .lastre)
                         .font(.headline)
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.right")
@@ -31,8 +31,8 @@ struct TopAppsSection: View {
             if store.isExpanded {
                 VStack(alignment: .leading, spacing: 8) {
                     Picker(selection: $store.metric.sending(\.setMetric)) {
-                        Text("CPU", bundle: .module).tag(TopAppsFeature.Metric.cpu)
-                        Text("Memory", bundle: .module).tag(TopAppsFeature.Metric.memory)
+                        Text("CPU", bundle: .lastre).tag(TopAppsFeature.Metric.cpu)
+                        Text("Memory", bundle: .lastre).tag(TopAppsFeature.Metric.memory)
                     } label: {
                         EmptyView()
                     }
@@ -44,7 +44,7 @@ struct TopAppsSection: View {
                     }
 
                     if store.denied > 0 {
-                        Text("\(store.denied) system processes not shown (they need admin access)", bundle: .module)
+                        Text("\(store.denied) system processes not shown (they need admin access)", bundle: .lastre)
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }

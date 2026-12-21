@@ -48,12 +48,12 @@ struct CleanupRow: View {
             Button(role: .destructive) {
                 store.send(.deletionConfirmed)
             } label: {
-                Text("Delete", bundle: .module)
+                Text("Delete", bundle: .lastre)
             }
             Button(role: .cancel) {
                 store.send(.deletionCancelled)
             } label: {
-                Text("Cancel", bundle: .module)
+                Text("Cancel", bundle: .lastre)
             }
         } message: {
             Text(verbatim: dialogMessage)
@@ -97,32 +97,32 @@ struct CleanupRow: View {
                 ProgressView(value: Double(progress.done), total: Double(max(progress.total, 1)))
                     .progressViewStyle(.linear)
                     .frame(width: 60)
-                Text("Deleting \(progress.done) of \(progress.total)…", bundle: .module)
+                Text("Deleting \(progress.done) of \(progress.total)…", bundle: .lastre)
                     .monospacedDigit()
             }
         } else if let freed = store.lastFreed {
             HStack(spacing: 6) {
-                Text("Freed \(Self.bytes(freed))", bundle: .module).foregroundStyle(.readableGreen)
+                Text("Freed \(Self.bytes(freed))", bundle: .lastre).foregroundStyle(.readableGreen)
                 if store.lastFailedCount > 0 {
-                    Text("Failed: \(store.lastFailedCount)", bundle: .module)
+                    Text("Failed: \(store.lastFailedCount)", bundle: .lastre)
                 }
             }
         } else if store.isScanning {
             HStack(spacing: 6) {
                 ProgressView().controlSize(.mini)
-                Text("Calculating…", bundle: .module)
+                Text("Calculating…", bundle: .lastre)
                 if store.snapshot != nil, store.safeBytes > 0 { Text("· \(Self.bytes(store.safeBytes))").opacity(0.5) }
             }
         } else if let error = store.error, store.snapshot == nil {
             switch error {
             case .toolMissing:
-                if let toolMissingText { toolMissingText } else { Text("Required tool not found", bundle: .module) }
-            case .failed: Text("Couldn't scan", bundle: .module)
+                if let toolMissingText { toolMissingText } else { Text("Required tool not found", bundle: .lastre) }
+            case .failed: Text("Couldn't scan", bundle: .lastre)
             }
         } else if store.safeBytes > 0 {
-            Text("\(Self.bytes(store.safeBytes)) can be freed safely", bundle: .module)
+            Text("\(Self.bytes(store.safeBytes)) can be freed safely", bundle: .lastre)
         } else {
-            Text("Nothing to clean", bundle: .module)
+            Text("Nothing to clean", bundle: .lastre)
         }
     }
 
@@ -154,7 +154,7 @@ struct CleanupRow: View {
                     store.send(.cleanTapped(categoryID: category.id))
                 } label: {
                     selected.count == unlocked.count
-                        ? Text("Clean", bundle: .module) : Text("Clean selected", bundle: .module)
+                        ? Text("Clean", bundle: .lastre) : Text("Clean selected", bundle: .lastre)
                 }
                 .controlSize(.small)
                 .disabled(selected.isEmpty || store.isDeleting)
@@ -206,7 +206,7 @@ struct CleanupRow: View {
 
     private var dialogTitle: Text {
         guard let pending = store.pendingDeletion else { return Text(verbatim: "") }
-        return Text("Delete \(pending.itemIDs.count) items (\(Self.bytes(pending.bytes)))?", bundle: .module)
+        return Text("Delete \(pending.itemIDs.count) items (\(Self.bytes(pending.bytes)))?", bundle: .lastre)
     }
 
     /// Up to eight names, then "and N more".
@@ -216,7 +216,7 @@ struct CleanupRow: View {
         let extra = pending.names.count - Self.maxListedNames
         if extra > 0 {
             lines.append(String(
-                format: String(localized: "and %lld more", bundle: .module), extra))
+                format: String(localized: "and %lld more", bundle: .lastre), extra))
         }
         return lines.joined(separator: "\n")
     }
@@ -232,9 +232,9 @@ struct CleanupRow: View {
         case let .verbatim(text): text
         case let .localized(key, count):
             if let count {
-                String.localizedStringWithFormat(NSLocalizedString(key, bundle: .module, comment: ""), count)
+                String.localizedStringWithFormat(NSLocalizedString(key, bundle: .lastre, comment: ""), count)
             } else {
-                NSLocalizedString(key, bundle: .module, comment: "")
+                NSLocalizedString(key, bundle: .lastre, comment: "")
             }
         }
     }
@@ -252,14 +252,14 @@ struct CleanupRow: View {
 
     private static func lockText(_ lock: LockReason) -> Text {
         switch lock {
-        case .booted: Text("Simulator is running", bundle: .module)
-        case .xcodeRunning: Text("Xcode is open", bundle: .module)
-        case .uncommittedChanges: Text("Uncommitted changes", bundle: .module)
+        case .booted: Text("Simulator is running", bundle: .lastre)
+        case .xcodeRunning: Text("Xcode is open", bundle: .lastre)
+        case .uncommittedChanges: Text("Uncommitted changes", bundle: .lastre)
         case let .gitLocked(reason):
-            if let reason { Text("Locked by git: \(reason)", bundle: .module) } else { Text("Locked by git", bundle: .module) }
-        case .inUse: Text("In use", bundle: .module)
-        case .unreachableCommits: Text("Commits that exist nowhere else", bundle: .module)
-        case .reposFolderUnavailable: Text("The repositories folder is unavailable", bundle: .module)
+            if let reason { Text("Locked by git: \(reason)", bundle: .lastre) } else { Text("Locked by git", bundle: .lastre) }
+        case .inUse: Text("In use", bundle: .lastre)
+        case .unreachableCommits: Text("Commits that exist nowhere else", bundle: .lastre)
+        case .reposFolderUnavailable: Text("The repositories folder is unavailable", bundle: .lastre)
         }
     }
 }

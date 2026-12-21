@@ -42,10 +42,10 @@ struct HeaderSection: View {
             }
             pinButton
             Menu {
-                Button { AppActions.openSettings(openSettings) } label: { Text("Settings", bundle: .module) }
-                Button { AppActions.openActivityMonitor() } label: { Text("Activity Monitor", bundle: .module) }
+                Button { AppActions.openSettings(openSettings) } label: { Text("Settings", bundle: .lastre) }
+                Button { AppActions.openActivityMonitor() } label: { Text("Activity Monitor", bundle: .lastre) }
                 Divider()
-                Button { AppActions.quit() } label: { Text("Quit", bundle: .module) }
+                Button { AppActions.quit() } label: { Text("Quit", bundle: .lastre) }
             } label: {
                 Image(systemName: "line.3.horizontal")
             }
@@ -72,15 +72,15 @@ struct HeaderSection: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(pinned ? Text("Unpin", bundle: .module) : Text("Pin", bundle: .module))
-        .accessibilityLabel(pinned ? Text("Unpin", bundle: .module) : Text("Pin", bundle: .module))
+        .help(pinned ? Text("Unpin", bundle: .lastre) : Text("Pin", bundle: .lastre))
+        .accessibilityLabel(pinned ? Text("Unpin", bundle: .lastre) : Text("Pin", bundle: .lastre))
     }
 
     private func summary(at now: Date) -> String {
         let memory = ByteCountFormatter.string(fromByteCount: Int64(info.physicalMemory), countStyle: .memory)
         let elapsed = max(0, now.timeIntervalSince(info.bootDate))
         let uptime = Self.uptimeFormatter.string(from: max(elapsed, 60)) ?? ""
-        let upText = String(localized: "up \(uptime)", bundle: .module)
+        let upText = String(localized: "up \(uptime)", bundle: .lastre)
         return [info.chipName, memory, upText].joined(separator: " · ")
     }
 }

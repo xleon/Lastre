@@ -7,7 +7,7 @@ struct SectionHeader<Accessory: View>: View {
 
     var body: some View {
         HStack {
-            Text(title, bundle: .module)
+            Text(title, bundle: .lastre)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
                 .textCase(.uppercase)

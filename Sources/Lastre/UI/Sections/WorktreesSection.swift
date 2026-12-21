@@ -16,16 +16,16 @@ struct WorktreesSection: View {
             CleanupRow(
                 store: store,
                 symbol: "arrow.triangle.branch",
-                title: Text("Worktrees", bundle: .module),
+                title: Text("Worktrees", bundle: .lastre),
                 tint: .readableMint
             ) { category in
                 switch category {
                 case WorktreesScanner.mergedCategory:
-                    CleanupCategoryPresentation(title: Text("Merged and clean", bundle: .module))
+                    CleanupCategoryPresentation(title: Text("Merged and clean", bundle: .lastre))
                 default:
                     CleanupCategoryPresentation(
-                        title: Text("Not merged or with changes", bundle: .module),
-                        cost: Text("The branch is kept", bundle: .module))
+                        title: Text("Not merged or with changes", bundle: .lastre),
+                        cost: Text("The branch is kept", bundle: .lastre))
                 }
             }
         } else {
@@ -39,7 +39,7 @@ struct WorktreesSection: View {
                 Image(systemName: "arrow.triangle.branch")
                     .font(.system(size: 16))
                     .foregroundStyle(.readableMint)
-                Text("Worktrees", bundle: .module).font(.headline)
+                Text("Worktrees", bundle: .lastre).font(.headline)
             }
             HStack(alignment: .firstTextBaseline) {
                 message
@@ -50,7 +50,7 @@ struct WorktreesSection: View {
                 Button {
                     AppActions.openSettings(openSettings)
                 } label: {
-                    Text("Choose folder", bundle: .module)
+                    Text("Choose folder", bundle: .lastre)
                 }
                 .controlSize(.small)
             }
@@ -60,9 +60,9 @@ struct WorktreesSection: View {
     @ViewBuilder
     private var message: some View {
         if let reposFolder, ReposFolderValidator.validate(reposFolder) == .missing {
-            Text("The repositories folder no longer exists", bundle: .module)
+            Text("The repositories folder no longer exists", bundle: .lastre)
         } else {
-            Text("Choose the folder where you keep your git repositories", bundle: .module)
+            Text("Choose the folder where you keep your git repositories", bundle: .lastre)
         }
     }
 }

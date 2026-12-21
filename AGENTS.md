@@ -9,6 +9,7 @@ macOS menu bar app (SwiftUI): system monitor, cleanup of simulators, DerivedData
 - Every deletion goes through a confirmation dialog. Never delete booted simulators, worktrees with uncommitted changes, or anything outside the script's paths and the repositories folder the user picks in Settings. Worktrees: only with `git worktree remove`.
 - Types that read metrics or scan the disk don't depend on SwiftUI and have tests (`swift test`).
 - Reducers and dependency clients live in `LastreFeatures` and are tested with `TestStore`.
+- Localized text in the app target uses `bundle: .lastre`, never `.module`: the accessor SwiftPM generates on Xcode 26 can't find the resources in a Homebrew install and crashes the app. CI checks it.
 - The UI is localized into nudo's languages (en, es, de, fr, ja, pt-BR, ru, zh-Hans) and follows the user's system language; see "Copy" in `docs/DESIGN.md`.
 
 ## Language

@@ -11,23 +11,23 @@ struct SimulatorsSection: View {
         CleanupRow(
             store: store,
             symbol: "iphone",
-            title: Text("Simulators", bundle: .module),
+            title: Text("Simulators", bundle: .lastre),
             tint: .indigo,
-            toolMissingText: Text("Requires Xcode", bundle: .module)
+            toolMissingText: Text("Requires Xcode", bundle: .lastre)
         ) { category in
             switch category {
-            case "dead": CleanupCategoryPresentation(title: Text("Data of reinstalled apps", bundle: .module))
-            case "logs": CleanupCategoryPresentation(title: Text("Simulator logs", bundle: .module))
-            case "previews": CleanupCategoryPresentation(title: Text("SwiftUI preview simulators", bundle: .module))
-            case "unavailable": CleanupCategoryPresentation(title: Text("Simulators without a runtime", bundle: .module))
+            case "dead": CleanupCategoryPresentation(title: Text("Data of reinstalled apps", bundle: .lastre))
+            case "logs": CleanupCategoryPresentation(title: Text("Simulator logs", bundle: .lastre))
+            case "previews": CleanupCategoryPresentation(title: Text("SwiftUI preview simulators", bundle: .lastre))
+            case "unavailable": CleanupCategoryPresentation(title: Text("Simulators without a runtime", bundle: .lastre))
             case "erase":
                 CleanupCategoryPresentation(
-                    title: Text("Erase large simulators", bundle: .module),
-                    cost: Text("Wipes app data and sign-in", bundle: .module))
+                    title: Text("Erase large simulators", bundle: .lastre),
+                    cost: Text("Wipes app data and sign-in", bundle: .lastre))
             default:
                 CleanupCategoryPresentation(
-                    title: Text("Old simulator runtimes", bundle: .module),
-                    cost: Text("About 8 GB to download again", bundle: .module))
+                    title: Text("Old simulator runtimes", bundle: .lastre),
+                    cost: Text("About 8 GB to download again", bundle: .lastre))
             }
         }
     }

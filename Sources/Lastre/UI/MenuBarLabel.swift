@@ -24,7 +24,7 @@ struct MenuBarLabel: View {
         let cpu = Text(verbatim: percent?.trimmingCharacters(in: .whitespaces) ?? "Lastre")
         guard store.thermal.menuBarColor != nil else { return cpu }
         return cpu + Text(verbatim: ", ")
-            + Text("Thermal state: \(Text(store.thermal.title, bundle: .module))", bundle: .module)
+            + Text("Thermal state: \(Text(store.thermal.title, bundle: .lastre))", bundle: .lastre)
     }
 
     private static let spacing: CGFloat = 4

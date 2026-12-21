@@ -35,6 +35,14 @@ jobs:
           path: .build
           key: swiftpm-${{ runner.os }}-xcode-${{ steps.toolchain.outputs.xcode }}-${{ hashFiles('Package.resolved') }}
 
+      - name: Check that the app never uses Bundle.module
+        run: |
+          if grep -rnE '\.module([^A-Za-z0-9_]|$)' Sources/Lastre --include='*.swift' \
+            | grep -v '^Sources/Lastre/App/Bundle+Lastre.swift:'; then
+            echo "::error::Use Bundle.lastre: Bundle.module can't find the resources once Homebrew deletes the build folder"
+            exit 1
+          fi
+
       - name: Test
         run: swift test
 

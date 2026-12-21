@@ -6,9 +6,9 @@ struct SectionPlaceholder: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title, bundle: .module)
+            Text(title, bundle: .lastre)
                 .font(.headline)
-            Text("Coming soon", bundle: .module)
+            Text("Coming soon", bundle: .lastre)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }

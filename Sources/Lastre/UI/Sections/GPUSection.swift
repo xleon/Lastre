@@ -12,7 +12,7 @@ struct GPUSection: View {
                 title: "GPU",
                 tint: .red,
                 value: Text((store.utilization ?? 0).formatted(.percent.precision(.fractionLength(0)))),
-                subtitle: Text("Device utilization", bundle: .module)
+                subtitle: Text("Device utilization", bundle: .lastre)
             ) {
                 SparklineChart(primary: store.history.values, tint: .red, yDomain: 0...100)
             }

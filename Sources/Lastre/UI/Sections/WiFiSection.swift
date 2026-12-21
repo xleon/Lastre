@@ -30,7 +30,7 @@ struct WiFiSection: View {
             Image(systemName: "wifi")
                 .font(.system(size: 16))
                 .foregroundStyle(.readableGreen)
-            Text("Wi-Fi", bundle: .module)
+            Text("Wi-Fi", bundle: .lastre)
                 .font(.headline)
             status
             Spacer(minLength: 0)
@@ -50,15 +50,15 @@ struct WiFiSection: View {
     private var status: some View {
         if let snapshot = store.snapshot {
             if !snapshot.powerOn {
-                Text("Off", bundle: .module).foregroundStyle(.secondary)
+                Text("Off", bundle: .lastre).foregroundStyle(.secondary)
             } else if snapshot.rssi == 0 {
-                Text("Not connected", bundle: .module).foregroundStyle(.secondary)
+                Text("Not connected", bundle: .lastre).foregroundStyle(.secondary)
             } else {
                 HStack(spacing: 6) {
-                    Text("\(snapshot.rssi) dBm", bundle: .module)
+                    Text("\(snapshot.rssi) dBm", bundle: .lastre)
                         .font(.system(.body, design: .rounded, weight: .bold))
                         .monospacedDigit()
-                    Text(Self.quality(SignalQuality(rssi: snapshot.rssi)), bundle: .module)
+                    Text(Self.quality(SignalQuality(rssi: snapshot.rssi)), bundle: .lastre)
                         .foregroundStyle(.secondary)
                 }
                 .lineLimit(1)
@@ -73,9 +73,9 @@ struct WiFiSection: View {
             networkRow
             if let snapshot = store.snapshot, snapshot.isAssociated {
                 row("Channel") { channelText(snapshot) }
-                row("Noise") { Text("\(snapshot.noise) dBm", bundle: .module) }
+                row("Noise") { Text("\(snapshot.noise) dBm", bundle: .lastre) }
                 row("Transmit rate") {
-                    Text("\(snapshot.txRate.formatted(.number.precision(.fractionLength(0)))) Mbps", bundle: .module)
+                    Text("\(snapshot.txRate.formatted(.number.precision(.fractionLength(0)))) Mbps", bundle: .lastre)
                 }
             }
         }
@@ -94,20 +94,20 @@ struct WiFiSection: View {
                     NSApp.activate()
                     store.send(.showNetworkNameTapped)
                 } label: {
-                    Text("Show network name", bundle: .module)
+                    Text("Show network name", bundle: .lastre)
                 }
                 .buttonStyle(.link)
             }
         case .denied:
             row("Network") {
                 HStack(spacing: 8) {
-                    Text("Hidden", bundle: .module).foregroundStyle(.secondary)
+                    Text("Hidden", bundle: .lastre).foregroundStyle(.secondary)
                     Button {
                         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocationServices") {
                             openURL(url)
                         }
                     } label: {
-                        Text("Location Services…", bundle: .module)
+                        Text("Location Services…", bundle: .lastre)
                     }
                     .buttonStyle(.link)
                 }
@@ -119,7 +119,7 @@ struct WiFiSection: View {
 
     private func row<Value: View>(_ title: LocalizedStringKey, @ViewBuilder value: () -> Value) -> some View {
         HStack {
-            Text(title, bundle: .module).foregroundStyle(.secondary)
+            Text(title, bundle: .lastre).foregroundStyle(.secondary)
             Spacer(minLength: 8)
             value().monospacedDigit()
         }

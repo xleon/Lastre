@@ -46,7 +46,7 @@ struct PowerSection: View {
             Image(systemName: "thermometer.high")
                 .font(.system(size: 16))
                 .foregroundStyle(.pink)
-            Text("Power and temperatures", bundle: .module)
+            Text("Power and temperatures", bundle: .lastre)
                 .font(.headline)
             Spacer(minLength: 8)
             Image(systemName: "chevron.right")
@@ -68,10 +68,10 @@ private struct TemperatureCell: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title, bundle: .module)
+            Text(title, bundle: .lastre)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-            Text("\(degrees(stat.average)) avg", bundle: .module)
+            Text("\(degrees(stat.average)) avg", bundle: .lastre)
                 .font(.system(size: 22, weight: .bold, design: .rounded))
                 .monospacedDigit()
             detail
@@ -84,10 +84,10 @@ private struct TemperatureCell: View {
 
     @ViewBuilder private var detail: some View {
         if let performance = stat.performanceAverage {
-            Text("P-cores avg \(degrees(performance)) · max \(degrees(stat.maximum))", bundle: .module)
+            Text("P-cores avg \(degrees(performance)) · max \(degrees(stat.maximum))", bundle: .lastre)
         } else {
-            let sensors = String(localized: "\(stat.count) sensors", bundle: .module)
-            Text("Hottest \(degrees(stat.maximum)) · \(sensors)", bundle: .module)
+            let sensors = String(localized: "\(stat.count) sensors", bundle: .lastre)
+            Text("Hottest \(degrees(stat.maximum)) · \(sensors)", bundle: .lastre)
         }
     }
 }
@@ -97,20 +97,20 @@ private struct FanRow: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text("Fan \(fan.index + 1)", bundle: .module)
+            Text("Fan \(fan.index + 1)", bundle: .lastre)
                 .font(.subheadline)
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 2) {
                 if fan.isOff {
-                    Text("Off", bundle: .module)
+                    Text("Off", bundle: .lastre)
                 } else {
-                    Text("\(fan.current.formatted(.number.precision(.fractionLength(0)))) rpm", bundle: .module)
+                    Text("\(fan.current.formatted(.number.precision(.fractionLength(0)))) rpm", bundle: .lastre)
                         .monospacedDigit()
                 }
                 if fan.maximum > 0 {
                     let low = fan.minimum.formatted(.number.precision(.fractionLength(0)))
                     let high = fan.maximum.formatted(.number.precision(.fractionLength(0)))
-                    Text("\(low) – \(high) rpm", bundle: .module)
+                    Text("\(low) – \(high) rpm", bundle: .lastre)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
@@ -136,7 +136,7 @@ private struct PowerBlock: View {
             let scale = max(system ?? 0, components.reduce(0) { $0 + $1.watts })
             VStack(alignment: .leading, spacing: 6) {
                 if let system {
-                    Text("System \(watts(system))", bundle: .module)
+                    Text("System \(watts(system))", bundle: .lastre)
                         .font(.subheadline.weight(.semibold))
                         .monospacedDigit()
                 }
@@ -188,10 +188,10 @@ private struct PowerRow: View {
 
     @ViewBuilder private var title: some View {
         switch component.kind {
-        case .cpu: Text("CPU", bundle: .module)
-        case .gpu: Text("GPU", bundle: .module)
-        case .memory: Text("Memory", bundle: .module)
-        case .neuralEngine: Text("Neural Engine", bundle: .module)
+        case .cpu: Text("CPU", bundle: .lastre)
+        case .gpu: Text("GPU", bundle: .lastre)
+        case .memory: Text("Memory", bundle: .lastre)
+        case .neuralEngine: Text("Neural Engine", bundle: .lastre)
         }
     }
 }

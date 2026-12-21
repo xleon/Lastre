@@ -11,8 +11,8 @@ extension FolderPickerClient {
             panel.canChooseFiles = false
             panel.allowsMultipleSelection = false
             panel.canCreateDirectories = true
-            panel.message = String(localized: "Choose the folder where you keep your git repositories", bundle: .module)
-            panel.prompt = String(localized: "Choose folder", bundle: .module)
+            panel.message = String(localized: "Choose the folder where you keep your git repositories", bundle: .lastre)
+            panel.prompt = String(localized: "Choose folder", bundle: .lastre)
             panel.directoryURL = current ?? FileManager.default.homeDirectoryForCurrentUser
             return panel.runModal() == .OK ? panel.url : nil
         }
