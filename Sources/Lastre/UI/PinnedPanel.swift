@@ -25,6 +25,9 @@ final class PinnedPanel {
     @ObservationIgnored private var panel: NSPanel?
     @ObservationIgnored private var visible: Set<PopoverSurface> = []
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
+    /// The menu popover's window, which `MenuWindowAnchor` registers. Kept transparent while pinned,
+    /// so the menu bar icon can bring the panel forward without the popover flashing first.
+    @ObservationIgnored private weak var menuWindow: NSWindow?
     private static let screenMargin: CGFloat = 8
     @ObservationIgnored private var store: StoreOf<AppFeature> { LastreApp.store }
 
@@ -42,6 +45,7 @@ final class PinnedPanel {
         if let sourceWindow {
             panel.setFrameTopLeftPoint(NSPoint(x: sourceWindow.frame.minX, y: sourceWindow.frame.maxY))
             sourceWindow.orderOut(nil)
+            sourceWindow.alphaValue = 0
         } else if !panel.setFrameUsingName(Self.frameName) {
             panel.center()
         }
@@ -53,9 +57,26 @@ final class PinnedPanel {
 
     func unpin() {
         panel?.orderOut(nil)
+        menuWindow?.alphaValue = 1
         isPinned = false
         UserDefaults.standard.set(false, forKey: Self.pinnedKey)
         visibilityChanged(.panel, false)
+    }
+
+    func registerMenuWindow(_ window: NSWindow) {
+        menuWindow = window
+        window.alphaValue = isPinned ? 0 : 1
+    }
+
+    /// The menu bar icon opened the popover. While pinned, the content is already on screen in the
+    /// panel: close the popover and bring the panel forward instead, so it's never shown twice.
+    /// Returns whether it did.
+    func menuWindowShown(_ window: NSWindow) -> Bool {
+        guard isPinned, let panel else { return false }
+        window.alphaValue = 0
+        window.orderOut(nil)
+        panel.orderFrontRegardless()
+        return true
     }
 
     /// Both windows report here; the store gets one "open" flag for the two of them.
