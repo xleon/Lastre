@@ -104,7 +104,7 @@ Header "CLAUDE". Two bars:
 Session (5 h)    ████████░░░░  64 %   resets in 1 h 20 min
 Week             ███░░░░░░░░░  23 %   resets Mon 09:00
 ```
-6 pt bar in Claude color, turning yellow above 75 % and red above 90 %. With no data: "No usage data" and the reason (Claude Code missing, not signed in, or unreadable).
+6 pt bar in Claude color, turning yellow above 75 % and red above 90 %. Each window is named from its length (5 h → "Session (5 h)", 7 days → "Week", 30 days → "Month", otherwise "N d") and its reset reads "resets in …" under a day, day and time up to 7 days, and a short date beyond. The block is hidden when there is no subscription with limits (CLI missing, not signed in, API key or a plan without limits); if the read itself fails, it shows "No usage data" and a one-line reason.
 
 ### Settings
 

@@ -15,7 +15,7 @@ struct ClaudeUsageParserTests {
             : "{\"type\":\"assistant\",\"usage_report\":\(body)}"
     }
 
-    private func parse(_ lines: [String]) -> Result<ClaudeUsage, ClaudeUsageFailure> {
+    private func parse(_ lines: [String]) -> Result<SubscriptionUsage, UsageFailure> {
         ClaudeUsageParser.parse(Data(lines.joined(separator: "\n").utf8))
     }
 
@@ -26,54 +26,53 @@ struct ClaudeUsageParserTests {
             "{\"type\":\"result\"}",
         ])
         let usage = try result.get()
-        #expect(usage.session?.percent == 12.5)
-        #expect(usage.week?.percent == 40)
+        #expect(usage.windows.map(\.percent) == [12.5, 40])
+        #expect(usage.windows.map(\.durationMinutes) == [300, 10_080])
     }
 
-    @Test func onlySessionLeavesWeekNil() throws {
+    @Test func onlySessionYieldsOneWindow() throws {
         let usage = try parse([report([row("session", 10)])]).get()
-        #expect(usage.session != nil)
-        #expect(usage.week == nil)
+        #expect(usage.windows.map(\.kind) == [.session])
     }
 
-    @Test func nullRateLimitsIsUnavailable() {
+    @Test func nullRateLimitsIsNoSubscription() {
         let line = "{\"type\":\"assistant\",\"usage_report\":{\"rate_limits\":null}}"
-        #expect(parse([line]) == .failure(.unavailable))
+        #expect(parse([line]) == .failure(.noSubscription))
     }
 
-    @Test func noReportIsUnavailable() {
-        #expect(parse(["{\"type\":\"system\"}", "{\"type\":\"result\"}"]) == .failure(.unavailable))
+    @Test func noReportIsNoSubscription() {
+        #expect(parse(["{\"type\":\"system\"}", "{\"type\":\"result\"}"]) == .failure(.noSubscription))
     }
 
-    @Test func noSessionNorWeekIsUnavailable() {
-        #expect(parse([report([row("weekly_scoped", 5), row("mystery", 1)])]) == .failure(.unavailable))
+    @Test func noSessionNorWeekIsNoSubscription() {
+        #expect(parse([report([row("weekly_scoped", 5), row("mystery", 1)])]) == .failure(.noSubscription))
     }
 
     @Test func skipsGarbageLines() throws {
         let usage = try parse(["warning: not json", "", report([row("session", 3)])]).get()
-        #expect(usage.session?.percent == 3)
+        #expect(usage.windows.first?.percent == 3)
     }
 
     @Test func acceptsReportInsideMessage() throws {
         let usage = try parse([report([row("weekly_all", 7)], nested: true)]).get()
-        #expect(usage.week?.percent == 7)
+        #expect(usage.windows.first?.kind == .week)
+        #expect(usage.windows.first?.percent == 7)
     }
 
     @Test func parsesResetDates() throws {
         let with = try parse([report([row("session", 1, resets: "2030-01-01T10:00:00.500Z")])]).get()
-        #expect(with.session?.resetsAt == Date(timeIntervalSince1970: 1_893_492_000.5))
+        #expect(with.windows.first?.resetsAt == Date(timeIntervalSince1970: 1_893_492_000.5))
         let without = try parse([report([row("session", 1, resets: "2030-01-01T10:00:00Z")])]).get()
-        #expect(without.session?.resetsAt == Date(timeIntervalSince1970: 1_893_492_000))
+        #expect(without.windows.first?.resetsAt == Date(timeIntervalSince1970: 1_893_492_000))
         let null = try parse([report([row("session", 1, resets: nil)])]).get()
-        #expect(null.session?.resetsAt == nil)
+        #expect(null.windows.first?.resetsAt == nil)
         let bad = try parse([report([row("session", 1, resets: "tomorrow")])]).get()
-        #expect(bad.session?.resetsAt == nil)
+        #expect(bad.windows.first?.resetsAt == nil)
     }
 
     @Test func clampsPercent() throws {
         let usage = try parse([report([row("session", 104), row("weekly_all", -3)])]).get()
-        #expect(usage.session?.percent == 100)
-        #expect(usage.week?.percent == 0)
+        #expect(usage.windows.map(\.percent) == [100, 0])
     }
 
     @Test func emptyOrNonJSONOutputFails() {
@@ -82,9 +81,9 @@ struct ClaudeUsageParserTests {
     }
 
     @Test func levelThresholds() {
-        #expect(ClaudeUsageLevel(percent: 74.9) == .normal)
-        #expect(ClaudeUsageLevel(percent: 75) == .warning)
-        #expect(ClaudeUsageLevel(percent: 89.9) == .warning)
-        #expect(ClaudeUsageLevel(percent: 90) == .critical)
+        #expect(UsageLevel(percent: 74.9) == .normal)
+        #expect(UsageLevel(percent: 75) == .warning)
+        #expect(UsageLevel(percent: 89.9) == .warning)
+        #expect(UsageLevel(percent: 90) == .critical)
     }
 }

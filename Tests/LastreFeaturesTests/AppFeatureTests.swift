@@ -35,7 +35,7 @@ func makeDefaults() -> UserDefaults {
             $0.battery.read = { nil }
             $0.cleanup.scannerIDs = { [] }
             $0.cleanup.loadCache = { [:] }
-            $0.claudeUsage.fetch = { .failure(.unavailable) }
+            $0.subscriptionUsage.fetch = { _ in .failure(.noSubscription) }
         }
         store.exhaustivity = .off
         return store
@@ -146,6 +146,51 @@ func makeDefaults() -> UserDefaults {
         continuation.yield(.serious)
         await store.receive(\.thermalChanged) { $0.thermal = .serious }
         continuation.finish()
+    }
+
+    @Test func theFirstUsageReadHappensAtLaunch() async {
+        let store = makeStore(clock: TestClock())
+        await store.send(.appLaunched)
+        await store.receive(\.claudeUsage.tick)
+        await store.receive(\.claudeUsage.fetched) {
+            $0.claudeUsage.failure = .noSubscription
+            $0.claudeUsage.hasLoaded = true
+        }
+        await store.skipReceivedActions()
+        #expect(!store.state.shows(.claude))
+    }
+
+    @Test func aSectionWithoutASubscriptionStaysHiddenButStillGetsTheTick() async {
+        let store = makeStore(clock: TestClock())
+        await store.send(.popoverVisibilityChanged(true)) { $0.isPopoverOpen = true }
+        await store.receive(\.tick)
+        await store.receive(\.claudeUsage.tick)
+        await store.receive(\.claudeUsage.fetched)
+        #expect(store.state.settings.isVisible(.claude))
+        #expect(!store.state.shows(.claude))
+        // The tick still arrives, so signing in is noticed on a later read.
+        store.dependencies.date.now = Date(timeIntervalSince1970: 300)
+        store.dependencies.subscriptionUsage.fetch = { _ in
+            .success(SubscriptionUsage(windows: [.init(percent: 1, resetsAt: nil, durationMinutes: 300)]))
+        }
+        await store.send(.tick)
+        await store.receive(\.claudeUsage.tick)
+        await store.receive(\.claudeUsage.fetched)
+        #expect(store.state.shows(.claude))
+        await store.send(.popoverVisibilityChanged(false)) { $0.isPopoverOpen = false }
+        await store.skipReceivedActions()
+    }
+
+    @Test func aSectionShowsOnlyWithItsSettingOnAndSomethingToShow() {
+        let defaults = makeDefaults()
+        var state = withDependencies { $0.defaultAppStorage = defaults } operation: { AppFeature.State() }
+        #expect(state.shows(.cpu))
+        #expect(!state.shows(.claude))
+        state.claudeUsage.failure = .failed
+        #expect(state.shows(.claude))
+        defaults.set([SectionID.claude.rawValue], forKey: "hiddenSections")
+        let hidden = withDependencies { $0.defaultAppStorage = defaults } operation: { AppFeature.State() }
+        #expect(!hidden.shows(.claude))
     }
 
     @Test func aHiddenSectionGetsNoTickButTheCPUAlwaysDoes() async {

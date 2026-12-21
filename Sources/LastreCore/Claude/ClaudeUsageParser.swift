@@ -2,7 +2,7 @@ import Foundation
 
 /// Parses the stream-json output of `claude -p "/usage"`.
 public enum ClaudeUsageParser {
-    public static func parse(_ output: Data) -> Result<ClaudeUsage, ClaudeUsageFailure> {
+    public static func parse(_ output: Data) -> Result<SubscriptionUsage, UsageFailure> {
         var sawJSON = false
         for line in output.split(separator: UInt8(ascii: "\n")) {
             guard let object = (try? JSONSerialization.jsonObject(with: Data(line))) as? [String: Any] else { continue }
@@ -12,22 +12,24 @@ public enum ClaudeUsageParser {
             guard let report = report as? [String: Any] else { continue }
             return usage(from: report)
         }
-        return sawJSON ? .failure(.unavailable) : .failure(.failed)
+        // JSON without a report also hides the section: if `claude` changes its output format, the
+        // section disappears instead of showing an error. Accepted; revisit if the format changes.
+        return sawJSON ? .failure(.noSubscription) : .failure(.failed)
     }
 
-    private static func usage(from report: [String: Any]) -> Result<ClaudeUsage, ClaudeUsageFailure> {
+    private static func usage(from report: [String: Any]) -> Result<SubscriptionUsage, UsageFailure> {
         guard let limits = (report["rate_limits"] as? [String: Any])?["limits"] as? [[String: Any]] else {
-            return .failure(.unavailable)
+            return .failure(.noSubscription)
         }
-        func window(_ kind: String) -> ClaudeUsage.Window? {
+        func window(_ kind: String, minutes: Int) -> SubscriptionUsage.Window? {
             guard let row = limits.first(where: { $0["kind"] as? String == kind }),
                   let percent = (row["percent"] as? NSNumber)?.doubleValue else { return nil }
-            return ClaudeUsage.Window(percent: percent, resetsAt: date(row["resets_at"] as? String))
+            return SubscriptionUsage.Window(
+                percent: percent, resetsAt: date(row["resets_at"] as? String), durationMinutes: minutes)
         }
-        let session = window("session")
-        let week = window("weekly_all")
-        guard session != nil || week != nil else { return .failure(.unavailable) }
-        return .success(ClaudeUsage(session: session, week: week))
+        let windows = [window("session", minutes: 300), window("weekly_all", minutes: 10_080)].compactMap { $0 }
+        guard !windows.isEmpty else { return .failure(.noSubscription) }
+        return .success(SubscriptionUsage(windows: windows))
     }
 
     private static func date(_ string: String?) -> Date? {

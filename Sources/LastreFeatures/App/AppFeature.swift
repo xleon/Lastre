@@ -23,9 +23,19 @@ public struct AppFeature {
         public var topApps = TopAppsFeature.State()
         public var power = PowerFeature.State()
         public var developer = DeveloperFeature.State()
-        public var claudeUsage = ClaudeUsageFeature.State()
+        public var claudeUsage = SubscriptionUsageFeature.State(agent: .claude)
 
         public init() {}
+
+        /// Whether the popover draws the section: its setting is on and it has something to show.
+        /// Only the subscription sections can be empty; the rest always have content.
+        public func shows(_ section: SectionID) -> Bool {
+            guard settings.isVisible(section) else { return false }
+            switch section {
+            case .claude: return claudeUsage.isShown
+            default: return true
+            }
+        }
     }
 
     public enum Action: Equatable {
@@ -46,7 +56,7 @@ public struct AppFeature {
         case topApps(TopAppsFeature.Action)
         case power(PowerFeature.Action)
         case developer(DeveloperFeature.Action)
-        case claudeUsage(ClaudeUsageFeature.Action)
+        case claudeUsage(SubscriptionUsageFeature.Action)
     }
 
     enum CancelID { case sampling }
@@ -72,12 +82,18 @@ public struct AppFeature {
         Scope(state: \.topApps, action: \.topApps) { TopAppsFeature() }
         Scope(state: \.power, action: \.power) { PowerFeature() }
         Scope(state: \.developer, action: \.developer) { DeveloperFeature() }
-        Scope(state: \.claudeUsage, action: \.claudeUsage) { ClaudeUsageFeature() }
+        Scope(state: \.claudeUsage, action: \.claudeUsage) { SubscriptionUsageFeature() }
 
         Reduce { state, action in
             switch action {
             case .appLaunched:
-                return .merge(sampling(state), watchThermal())
+                // The first read of the subscription sections happens now, not when the popover opens,
+                // so a section doesn't pop in while the user looks at it.
+                return .merge(
+                    sampling(state),
+                    watchThermal(),
+                    visible(state, .claude, .send(.claudeUsage(.tick)))
+                )
 
             case let .popoverVisibilityChanged(isOpen):
                 guard isOpen != state.isPopoverOpen else { return .none }
