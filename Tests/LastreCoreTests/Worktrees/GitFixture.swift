@@ -20,11 +20,16 @@ final class GitFixture: @unchecked Sendable {
 
     deinit { try? FileManager.default.removeItem(at: base) }
 
+    /// Runs git without the machine's global and system config: hooks set there (`core.hooksPath`),
+    /// filters or signing would run on every commit and checkout, making the tests slow and dependent
+    /// on whoever runs them.
+    static let runner = ProcessRunner(environment: ["GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"])
+
     @discardableResult
     func git(_ arguments: String..., in directory: URL) async throws -> String {
         // Through `ProcessRunner`, not a blocking `Process`: waiting synchronously inside async tests
         // would starve the cooperative pool and delay other suites' timers.
-        let result = try await ProcessRunner().run(
+        let result = try await Self.runner.run(
             URL(filePath: "/usr/bin/git"),
             ["-C", directory.path, "-c", "user.name=Test", "-c", "user.email=test@example.com",
              "-c", "commit.gpgsign=false", "-c", "init.defaultBranch=main"] + arguments,
@@ -63,7 +68,7 @@ final class GitFixture: @unchecked Sendable {
         return path
     }
 
-    func scanner(runner: any CommandRunning = ProcessRunner(), root: URL? = nil) -> WorktreesScanner {
+    func scanner(runner: any CommandRunning = GitFixture.runner, root: URL? = nil) -> WorktreesScanner {
         let folder = root ?? self.root
         return WorktreesScanner(root: { folder }, runner: runner, home: home)
     }
