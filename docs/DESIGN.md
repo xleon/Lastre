@@ -16,7 +16,7 @@ Visual references in `docs/reference/`:
 
 ## Menu bar icon
 
-Symbol `waveform.path.ecg` + CPU % in monospaced digits (`32%`). If the thermal state is Serious or Critical, the symbol turns orange or red.
+Symbol `waveform.path.ecg` + CPU % in monospaced digits (`32%`), always as wide as `100%` (shorter values are padded with figure spaces): the popover opens centered under the item, so an item that changed width would slide it sideways. If the thermal state is Serious or Critical, the symbol turns orange or red.
 
 ## Popover
 

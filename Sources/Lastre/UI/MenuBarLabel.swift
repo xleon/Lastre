@@ -6,36 +6,62 @@ import SwiftUI
 
 /// Menu bar icon: the activity symbol plus the CPU percentage. At the Serious and Critical thermal
 /// states the symbol is drawn in orange or red (see "Menu bar icon" in docs/DESIGN.md).
+///
+/// Both are drawn into one image. The menu bar shows only a label's first image, and it draws a
+/// label's text with its own proportional digits whatever font the text asks for, so the item's
+/// width would follow the digits and slide the open popover, which opens centered under it. The
+/// image keeps the width of "100%" in monospaced digits.
 struct MenuBarLabel: View {
     let store: StoreOf<AppFeature>
 
     var body: some View {
-        HStack(spacing: 4) {
-            symbol
-            if let usage = store.cpu.usage {
-                Text(usage.total.formatted(.percent.precision(.fractionLength(0))))
-                    .monospacedDigit()
+        let percent = store.cpu.usage.map { MenuBarPercent.text($0.total) }
+        Image(nsImage: Self.image(percent: percent, color: store.thermal.menuBarColor))
+            .accessibilityLabel(accessibilityLabel(percent: percent))
+    }
+
+    private func accessibilityLabel(percent: String?) -> Text {
+        let cpu = Text(verbatim: percent?.trimmingCharacters(in: .whitespaces) ?? "Lastre")
+        guard store.thermal.menuBarColor != nil else { return cpu }
+        return cpu + Text(verbatim: ", ")
+            + Text("Thermal state: \(Text(store.thermal.title, bundle: .module))", bundle: .module)
+    }
+
+    private static let spacing: CGFloat = 4
+
+    /// The symbol and the percentage. A template image, so the menu bar tints it, unless the symbol
+    /// carries a thermal color: then the text is drawn in the label color of the menu bar's
+    /// appearance, resolved when the image is drawn.
+    static func image(percent: String?, color: NSColor?) -> NSImage {
+        let font = NSFont.monospacedDigitSystemFont(ofSize: NSFont.menuBarFont(ofSize: 0).pointSize, weight: .regular)
+        var configuration = NSImage.SymbolConfiguration(pointSize: font.pointSize, weight: .regular)
+        if let color { configuration = configuration.applying(.init(paletteColors: [color])) }
+        let symbol = NSImage(systemSymbolName: "waveform.path.ecg", accessibilityDescription: nil)?
+            .withSymbolConfiguration(configuration) ?? NSImage()
+
+        let textColor: NSColor = color == nil ? .black : .labelColor
+        let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: textColor]
+        let text = percent.map { NSAttributedString(string: $0, attributes: attributes) }
+        let textWidth = text == nil ? 0
+            : ceil(NSAttributedString(string: MenuBarPercent.text(1), attributes: attributes).size().width)
+        let textHeight = ceil(text?.size().height ?? 0)
+
+        let size = NSSize(
+            width: ceil(symbol.size.width) + (text == nil ? 0 : spacing + textWidth),
+            height: max(ceil(symbol.size.height), textHeight)
+        )
+        let image = NSImage(size: size, flipped: false) { rect in
+            symbol.draw(in: NSRect(
+                x: 0, y: (rect.height - symbol.size.height) / 2,
+                width: symbol.size.width, height: symbol.size.height
+            ))
+            if let text {
+                let width = text.size().width
+                text.draw(at: NSPoint(x: rect.maxX - width, y: (rect.height - textHeight) / 2))
             }
+            return true
         }
-    }
-
-    @ViewBuilder
-    private var symbol: some View {
-        if let color = store.thermal.menuBarColor, let image = Self.coloredSymbol("waveform.path.ecg", color: color) {
-            Image(nsImage: image)
-                .accessibilityLabel(Text("Thermal state: \(Text(store.thermal.title, bundle: .module))", bundle: .module))
-        } else {
-            Image(systemName: "waveform.path.ecg")
-        }
-    }
-
-    /// A non-template image, so the menu bar keeps its color.
-    private static func coloredSymbol(_ name: String, color: NSColor) -> NSImage? {
-        let configuration = NSImage.SymbolConfiguration(paletteColors: [color])
-        guard let image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
-            .withSymbolConfiguration(configuration)
-        else { return nil }
-        image.isTemplate = false
+        image.isTemplate = color == nil
         return image
     }
 }
