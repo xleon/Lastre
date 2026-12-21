@@ -19,7 +19,9 @@ public struct AppIdentity: Equatable, Sendable {
         guard length > 0 else {
             return AppIdentity(name: fallbackName.isEmpty ? "\(pid)" : fallbackName, bundlePath: nil)
         }
-        return resolve(executablePath: String(cString: buffer))
+        // `length` counts the path's bytes, without the terminating null.
+        let path = String(decoding: buffer.prefix(Int(length)).map { UInt8(bitPattern: $0) }, as: UTF8.self)
+        return resolve(executablePath: path)
     }
 
     /// Pure part of `resolve(pid:)`: a `Code.app/…/Code Helper.app/…/Code Helper` path

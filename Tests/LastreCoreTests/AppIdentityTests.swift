@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import LastreCore
 
@@ -28,4 +29,13 @@ import Testing
     @Test func unreadablePidFallsBackToItsNumber() {
         #expect(AppIdentity.resolve(pid: 2_000_000).name == "2000000")
     }
+
+    /// Reads the running test process's own path: the name comes back whole, with no trailing null.
+    @Test func resolvesARunningProcessByPid() throws {
+        let identity = AppIdentity.resolve(pid: getpid(), fallbackName: "fallback")
+        let executable = try #require(Bundle.main.executableURL).resolvingSymlinksInPath()
+        #expect(identity == AppIdentity.resolve(executablePath: executable.path))
+        #expect(!identity.name.contains("\0"))
+    }
+
 }
