@@ -169,7 +169,7 @@ extension SectionID {
         case .network: "Network"
         case .wifi: "Wi-Fi"
         case .storage: "Storage"
-        case .batteryThermal: "Battery and temperature"
+        case .battery: "Battery"
         case .topApps: "Top apps"
         case .power: "Power and temperatures"
         case .developer: "Development"

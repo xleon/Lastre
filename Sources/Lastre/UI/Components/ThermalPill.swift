@@ -2,7 +2,7 @@ import LastreCore
 import SwiftUI
 
 extension ThermalLevel {
-    /// Shared by the header pill and the battery row.
+    /// Colors the header pill's dot.
     var color: Color {
         switch self {
         case .nominal: .readableGreen

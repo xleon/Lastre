@@ -47,7 +47,7 @@ Gray subtitle                                 └──────────�
 | Wi-Fi | `wifi` | green `.green` |
 | Storage | `internaldrive` | orange `.orange` |
 | Battery | `battery.100` (by level) | green, or red below 20 % |
-| Temperature | `thermometer.medium` | green, yellow, orange or red by state |
+| Thermal state (header pill) | colored dot | green, yellow, orange or red by state |
 | Power and temperatures | `thermometer.high` | pink `.pink` |
 | Simulators | `iphone` | indigo `.indigo` |
 | DerivedData | `hammer` | brown `.brown` |
@@ -70,7 +70,7 @@ Sample copy below is in English, the base language; every string is localized (s
 7. **Network**: row ("↓ 129 KB/s", subtitle "↑ 52 KB/s"). Chart with both series (download in solid cyan, upload in cyan at 50 %).
 8. **Wi-Fi**: compact one-line row ("Wi-Fi  −58 dBm / Good", chart and chevron). When open: SSID, channel, noise and transmit rate.
 9. **Storage**: title on the left and "608 GB free" in bold on the right; 8 pt orange progress bar with rounded corners; below, "1387 GB used" on the left and "1995 GB total" on the right, in gray.
-10. **Battery and temperature**, on one line: battery icon + "100 %" + "Plugged in" in gray on the left; thermometer + state on the right.
+10. **Battery** (hidden on a Mac without an internal battery): battery icon + "100 %" + "Plugged in" in gray on the left; "Health 79 %" (the maximum capacity as macOS reports it, orange when macOS recommends service) and a chevron on the right. Collapsible: Condition ("Normal" or "Service recommended", in orange), Maximum capacity and Cycle count ("194 of 1000"), only the rows that have data. Capacity and condition come from `system_profiler SPPowerDataType -json`, cycles from the `AppleSmartBattery` registry entry. The thermal state shows only in the header pill and the menu bar icon.
 11. **Power and temperatures** (collapsed by default, idea from macpulse): average and maximum for the chip and GPU, fans if any, System power (SMC) and watts for the components whose energy counters move; on an M1 without root, usually only the GPU. Whatever can't be read is not shown.
 12. **Development** (see below).
 13. **Top apps** (collapsed by default): a segmented picker (CPU | Memory) and the top 5 with icon, name and value on the right.
@@ -121,6 +121,7 @@ A grouped form, about 420 pt wide: General (Open at login; Language, "System lan
 ## Behavior
 
 - Metrics are sampled every 2 s (configurable: 1, 2 or 5 s) only while the popover is open; while it is closed, only the CPU for the icon (every 2 s).
+- Battery health is read at launch and then at most once an hour while the popover is open.
 - Development block sizes are computed in the background: when the popover opens if the cache is older than 10 min, and with the refresh button. The cache is stored on disk (`~/Library/Caches/Lastre`).
 - Formats: `ByteCountFormatter` (decimal bytes, like Finder; the exception is memory, both the installed RAM in the header and the Memory section, which use `.countStyle = .memory` so a 16 GB Mac reads "16 GB" and not "17.18 GB", and "69.2 / 96 GB" adds up), numbers with the system's regional settings.
 - Animations: only expand/collapse (`.snappy`) and the number transition (`.contentTransition(.numericText())`).
