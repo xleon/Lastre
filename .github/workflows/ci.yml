@@ -1,0 +1,28 @@
+# Builds and tests on every pull request and push to main, on the runner's default Xcode, which is
+# usually older than the one used for development: Homebrew builds Lastre from source with whatever
+# Xcode the user has, so the app must also compile there.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Show the toolchain
+        run: xcodebuild -version && swift --version
+
+      - name: Test
+        run: swift test
+
+      - name: Build the app as Homebrew does
+        run: scripts/bundle.sh
