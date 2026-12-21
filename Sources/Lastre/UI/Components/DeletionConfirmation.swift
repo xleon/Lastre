@@ -5,28 +5,41 @@ import SwiftUI
 /// The delete confirmation of the Development block, drawn over the popover content. Not a
 /// `.confirmationDialog` or an `NSAlert`: both open another window, and the menu popover closes as
 /// soon as it loses focus, taking the dialog with it before its "Delete" button gets the click.
+///
+/// One child store per section, as the rows use: reading `pendingDeletion` through the block's
+/// `sections` array doesn't observe changes inside an element, so the card never appeared.
 struct DeletionConfirmation: View {
     let store: StoreOf<DeveloperFeature>
+
+    var body: some View {
+        ZStack {
+            ForEach(store.scope(state: \.sections, action: \.sections)) { section in
+                SectionConfirmation(store: section)
+            }
+        }
+    }
+}
+
+/// The card for one section, while it has a deletion waiting to be confirmed.
+private struct SectionConfirmation: View {
+    let store: StoreOf<CleanupSectionFeature>
 
     private static let maxListedNames = 8
 
     var body: some View {
-        if let section = store.sections.first(where: { $0.pendingDeletion != nil }),
-           let pending = section.pendingDeletion {
-            ZStack {
-                // Blocks clicks on the content behind, and does nothing else. It must not cancel: in the
-                // menu popover the app isn't active, so the button that asked for the confirmation acts
-                // on mouse down, the card appears under the pointer, and the mouse up would land here.
+        ZStack {
+            if let pending = store.pendingDeletion {
+                // Blocks clicks on the content behind and does nothing else: Cancel and Esc cancel.
                 Color.black.opacity(0.3)
                     .contentShape(Rectangle())
                     .onTapGesture {}
-                card(pending, sectionID: section.id)
+                card(pending)
             }
-            .transition(.opacity)
         }
+        .animation(.snappy(duration: 0.2), value: store.pendingDeletion)
     }
 
-    private func card(_ pending: PendingDeletion, sectionID: String) -> some View {
+    private func card(_ pending: PendingDeletion) -> some View {
         VStack(spacing: 12) {
             Text("Delete \(pending.itemIDs.count) items (\(CleanupRow.bytes(pending.bytes)))?", bundle: .lastre)
                 .font(.headline)
@@ -38,13 +51,13 @@ struct DeletionConfirmation: View {
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
                 Button(role: .cancel) {
-                    send(.deletionCancelled, to: sectionID)
+                    store.send(.deletionCancelled)
                 } label: {
                     Text("Cancel", bundle: .lastre).frame(maxWidth: .infinity)
                 }
                 .keyboardShortcut(.cancelAction)
                 Button(role: .destructive) {
-                    send(.deletionConfirmed, to: sectionID)
+                    store.send(.deletionConfirmed)
                 } label: {
                     Text("Delete", bundle: .lastre).frame(maxWidth: .infinity)
                 }
@@ -61,10 +74,7 @@ struct DeletionConfirmation: View {
             RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.separator)
         }
         .shadow(color: .black.opacity(0.25), radius: 16, y: 6)
-    }
-
-    private func send(_ action: CleanupSectionFeature.Action, to sectionID: String) {
-        store.send(.sections(.element(id: sectionID, action: action)))
+        .transition(.opacity)
     }
 
     /// Up to eight names, then "and N more".

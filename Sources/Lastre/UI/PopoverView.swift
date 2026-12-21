@@ -48,7 +48,6 @@ struct PopoverView: View {
         .frame(width: Self.width, height: min(totalHeight, maxHeight))
         .overlay {
             DeletionConfirmation(store: store.scope(state: \.developer, action: \.developer))
-                .animation(.snappy(duration: 0.2), value: store.developer.sections.map(\.pendingDeletion))
         }
         .onChange(of: min(totalHeight, maxHeight)) {
             if surface == .panel { PinnedPanel.shared.contentHeightChanged() }
