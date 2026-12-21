@@ -2,30 +2,41 @@ import ComposableArchitecture
 import Foundation
 import LastreCore
 
-/// Claude subscription usage. Fetched at most every `refreshInterval`, or `retryInterval` after a failure.
+/// Subscription usage of one agent. Fetched at most every `refreshInterval`, or `retryInterval`
+/// after a transient failure. The section only shows when there is data or a transient failure.
 @Reducer
-public struct ClaudeUsageFeature {
+public struct SubscriptionUsageFeature {
     @ObservableState
     public struct State: Equatable {
-        public internal(set) var usage: ClaudeUsage?
-        public internal(set) var failure: ClaudeUsageFailure?
+        public let agent: Agent
+        public internal(set) var usage: SubscriptionUsage?
+        public internal(set) var failure: UsageFailure?
         /// `false` until the first fetch finishes, to tell "loading" from "no data".
         public internal(set) var hasLoaded = false
         var lastAttempt: Date?
         var lastAttemptFailed = false
 
-        public init() {}
+        public init(agent: Agent) {
+            self.agent = agent
+        }
+
+        /// The section shows with usage data, or with "No usage data" after a transient failure.
+        /// Not installed, no subscription and still loading keep it hidden.
+        public var isShown: Bool {
+            if let usage, !usage.windows.isEmpty { return true }
+            return failure == .failed
+        }
     }
 
     public enum Action: Equatable {
         case tick
-        case fetched(Result<ClaudeUsage, ClaudeUsageFailure>)
+        case fetched(Result<SubscriptionUsage, UsageFailure>)
     }
 
     static let refreshInterval: TimeInterval = 300
     static let retryInterval: TimeInterval = 60
 
-    @Dependency(\.claudeUsage) var claudeUsage
+    @Dependency(\.subscriptionUsage) var subscriptionUsage
     @Dependency(\.date.now) var now
 
     public init() {}
@@ -40,11 +51,12 @@ public struct ClaudeUsageFeature {
                     if now.timeIntervalSince(last) < interval { return .none }
                 }
                 state.lastAttempt = now
-                let claudeUsage = claudeUsage
+                let subscriptionUsage = subscriptionUsage
+                let agent = state.agent
                 // Not cancellable: cancelling would kill a running read, and the 15 s timeout
                 // is shorter than the shortest interval, so reads never overlap.
                 return .run { send in
-                    await send(.fetched(await claudeUsage.fetch()))
+                    await send(.fetched(await subscriptionUsage.fetch(agent)))
                 }
 
             case let .fetched(result):
@@ -56,7 +68,15 @@ public struct ClaudeUsageFeature {
                     state.lastAttemptFailed = false
                 case let .failure(failure):
                     state.failure = failure
-                    state.lastAttemptFailed = true
+                    switch failure {
+                    case .failed:
+                        // Transient: keep the last data and retry soon.
+                        state.lastAttemptFailed = true
+                    case .notInstalled, .noSubscription:
+                        // Not an error: the section hides. Check again later, in case the user signs in.
+                        state.usage = nil
+                        state.lastAttemptFailed = false
+                    }
                 }
                 return .none
             }

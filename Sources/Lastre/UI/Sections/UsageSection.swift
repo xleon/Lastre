@@ -3,65 +3,62 @@ import LastreCore
 import LastreFeatures
 import SwiftUI
 
-/// The "Claude" block: session and week usage bars with their reset times.
-struct ClaudeSection: View {
-    let store: StoreOf<ClaudeUsageFeature>
+/// A subscription usage block ("Claude", ...): one bar per limit window with its reset time.
+/// The popover only draws it when there is data or a transient read failure.
+struct UsageSection: View {
+    let store: StoreOf<SubscriptionUsageFeature>
+    let title: LocalizedStringKey
+    /// Bar color below the warning level.
+    let color: Color
+    /// Shown under "No usage data" after a failed read.
+    let failureText: LocalizedStringKey
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SectionHeader(title: "Claude")
-            if let failure = store.failure, store.usage == nil {
-                noData(failure)
-            } else {
+            SectionHeader(title: title)
+            if let usage = store.usage {
                 // Re-evaluated every minute so "resets in" advances without a new read.
                 TimelineView(.everyMinute) { context in
                     VStack(alignment: .leading, spacing: 8) {
-                        UsageRow(kind: .session, window: store.usage?.session, now: context.date)
-                        UsageRow(kind: .week, window: store.usage?.week, now: context.date)
+                        ForEach(Array(usage.windows.enumerated()), id: \.offset) { _, window in
+                            UsageRow(window: window, color: color, now: context.date)
+                        }
                     }
                     // Stale data after a failed refresh.
                     .opacity(store.failure == nil ? 1 : 0.6)
                 }
+            } else {
+                noData
             }
         }
     }
 
-    private func noData(_ failure: ClaudeUsageFailure) -> some View {
+    private var noData: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text("No usage data", bundle: .module)
                 .font(.callout)
-            Group {
-                switch failure {
-                case .notInstalled: Text("Install Claude Code to see your usage", bundle: .module)
-                case .unavailable: Text("Sign in to Claude Code with a Claude subscription", bundle: .module)
-                case .failed: Text("Couldn't read usage from Claude Code", bundle: .module)
-                }
-            }
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            Text(failureText, bundle: .module)
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
     }
 }
 
 private struct UsageRow: View {
-    enum Kind { case session, week }
-
-    let kind: Kind
-    let window: ClaudeUsage.Window?
+    let window: SubscriptionUsage.Window
+    let color: Color
     let now: Date
 
-    private static let claudeColor = Color(red: 0.851, green: 0.467, blue: 0.341)
-
     /// A window whose reset has passed is stale until the next read: draw it empty.
-    private var activeWindow: ClaudeUsage.Window? {
-        guard let window, let resetsAt = window.resetsAt, resetsAt > now else { return nil }
+    private var activeWindow: SubscriptionUsage.Window? {
+        guard let resetsAt = window.resetsAt, resetsAt > now else { return nil }
         return window
     }
 
     private var tint: Color {
-        guard let window = activeWindow else { return Self.claudeColor }
-        switch ClaudeUsageLevel(percent: window.percent) {
-        case .normal: return Self.claudeColor
+        guard let window = activeWindow else { return color }
+        switch UsageLevel(percent: window.percent) {
+        case .normal: return color
         case .warning: return .yellow
         case .critical: return .red
         }
@@ -95,9 +92,11 @@ private struct UsageRow: View {
 
     @ViewBuilder
     private var label: some View {
-        switch kind {
+        switch window.kind {
         case .session: Text("Session (5 h)", bundle: .module)
         case .week: Text("Week", bundle: .module)
+        case .month: Text("Month", bundle: .module)
+        case let .days(count): Text("\(count) d", bundle: .module)
         }
     }
 
@@ -108,14 +107,17 @@ private struct UsageRow: View {
 
     private var reset: Text {
         guard let resetsAt = activeWindow?.resetsAt else { return Text(verbatim: "—") }
-        switch kind {
-        case .session:
+        switch window.resetStyle {
+        case .countdown:
             let remaining = Duration.seconds(max(resetsAt.timeIntervalSince(now), 0))
             let time = remaining.formatted(
                 .units(allowed: [.hours, .minutes], width: .narrow, zeroValueUnits: .hide))
             return Text("resets in \(time)", bundle: .module)
-        case .week:
+        case .dayAndTime:
             let date = resetsAt.formatted(Date.FormatStyle().weekday(.abbreviated).hour().minute())
+            return Text("resets \(date)", bundle: .module)
+        case .date:
+            let date = resetsAt.formatted(Date.FormatStyle().month(.abbreviated).day())
             return Text("resets \(date)", bundle: .module)
         }
     }

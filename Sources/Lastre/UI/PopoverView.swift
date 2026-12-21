@@ -15,7 +15,7 @@ struct PopoverView: View {
     }
 
     private var visibleSections: [SectionID] {
-        SectionID.allCases.filter { store.settings.isVisible($0) }
+        SectionID.allCases.filter { store.state.shows($0) }
     }
 
     var body: some View {
@@ -57,7 +57,13 @@ struct PopoverView: View {
         case .topApps: TopAppsSection(store: store.scope(state: \.topApps, action: \.topApps))
         case .power: PowerSection(store: store.scope(state: \.power, action: \.power))
         case .developer: DeveloperSection(store: store.scope(state: \.developer, action: \.developer))
-        case .claude: ClaudeSection(store: store.scope(state: \.claudeUsage, action: \.claudeUsage))
+        case .claude:
+            UsageSection(
+                store: store.scope(state: \.claudeUsage, action: \.claudeUsage),
+                title: "Claude",
+                color: Color(red: 0.851, green: 0.467, blue: 0.341),
+                failureText: "Couldn't read usage from Claude Code"
+            )
         case .footer: FooterSection()
         }
     }

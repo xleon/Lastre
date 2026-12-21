@@ -1,47 +1,52 @@
 import Foundation
 
-/// Finds the `claude` executable. An app opened from Finder doesn't inherit the terminal's `PATH`.
-public struct ClaudeBinaryLocator: Sendable {
+/// Finds an agent's CLI executable. An app opened from Finder doesn't inherit the terminal's `PATH`.
+public struct BinaryLocator: Sendable {
+    var name: String
+    /// Absolute paths to try first; a leading `~/` stands for the home folder.
+    var candidates: [String]
     var home: String
     var isExecutable: @Sendable (String) -> Bool
-    var runShell: @Sendable () -> String?
+    var runShell: @Sendable (String) -> String?
 
-    public init() {
+    public init(name: String, candidates: [String]) {
         self.init(
+            name: name,
+            candidates: candidates,
             home: NSHomeDirectory(),
             isExecutable: { FileManager.default.isExecutableFile(atPath: $0) },
-            runShell: { Self.loginShellLookup() }
+            runShell: { Self.loginShellLookup($0) }
         )
     }
 
     init(
+        name: String,
+        candidates: [String],
         home: String,
         isExecutable: @escaping @Sendable (String) -> Bool,
-        runShell: @escaping @Sendable () -> String?
+        runShell: @escaping @Sendable (String) -> String?
     ) {
+        self.name = name
+        self.candidates = candidates
         self.home = home
         self.isExecutable = isExecutable
         self.runShell = runShell
     }
 
     public func locate() -> URL? {
-        let candidates = [
-            "\(home)/.local/bin/claude",
-            "/opt/homebrew/bin/claude",
-            "/usr/local/bin/claude",
-            "\(home)/.claude/local/claude",
-        ]
-        if let path = candidates.first(where: isExecutable) { return URL(fileURLWithPath: path) }
-        guard let found = runShell()?.trimmingCharacters(in: .whitespacesAndNewlines),
+        let paths = candidates.map { $0.hasPrefix("~/") ? home + $0.dropFirst() : $0 }
+        if let path = paths.first(where: isExecutable) { return URL(fileURLWithPath: path) }
+        guard let found = runShell(name)?.trimmingCharacters(in: .whitespacesAndNewlines),
               found.hasPrefix("/"), isExecutable(found) else { return nil }
         return URL(fileURLWithPath: found)
     }
 
-    private static func loginShellLookup() -> String? {
+    private static func loginShellLookup(_ name: String) -> String? {
         let shell = ProcessInfo.processInfo.environment["SHELL"] ?? "/bin/zsh"
         let process = Process()
         process.executableURL = URL(fileURLWithPath: shell)
-        process.arguments = ["-lc", "command -v claude"]
+        // The name is passed as a positional parameter, never interpolated into the script.
+        process.arguments = ["-lc", "command -v \"$1\"", "sh", name]
         process.standardInput = FileHandle.nullDevice
         process.standardError = FileHandle.nullDevice
         let pipe = Pipe()
