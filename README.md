@@ -67,7 +67,18 @@ The Wi-Fi section shows signal, channel, noise and rate without any permission. 
 
 ## Languages
 
-The UI follows your system language: English, Spanish, German, French, Japanese, Brazilian Portuguese, Russian and Simplified Chinese. Any other language falls back to English.
+The UI follows your system language:
+
+- 🇬🇧 English
+- 🇪🇸 Español
+- 🇩🇪 Deutsch
+- 🇫🇷 Français
+- 🇯🇵 日本語
+- 🇧🇷 Português (Brasil)
+- 🇷🇺 Русский
+- 🇨🇳 简体中文
+
+Any other language falls back to English.
 
 ## Contributing
 
