@@ -20,8 +20,11 @@ public struct SettingsFeature {
 
         public static let intervals = [1, 2, 5]
 
-        /// The interval in use: a stored value outside {1, 2, 5} counts as 1.
-        public var effectiveInterval: Int { Self.intervals.contains(sampleInterval) ? sampleInterval : 1 }
+        /// The interval used when none was picked in Settings.
+        public static let defaultInterval = 2
+
+        /// The interval in use: a stored value outside {1, 2, 5} counts as the default.
+        public var effectiveInterval: Int { Self.intervals.contains(sampleInterval) ? sampleInterval : Self.defaultInterval }
 
         public func isVisible(_ section: SectionID) -> Bool {
             !section.isHideable || !hiddenSections.contains(section.rawValue)

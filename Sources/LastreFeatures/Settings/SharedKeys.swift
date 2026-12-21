@@ -14,7 +14,7 @@ extension SharedReaderKey where Self == AppStorageKey<Bool>.Default {
 
 extension SharedReaderKey where Self == AppStorageKey<Int>.Default {
     /// Seconds between samples while the popover is open: 1, 2 or 5.
-    public static var sampleInterval: Self { Self[.appStorage("sampleInterval"), default: 1] }
+    public static var sampleInterval: Self { Self[.appStorage("sampleInterval"), default: SettingsFeature.State.defaultInterval] }
 }
 
 extension SharedReaderKey where Self == AppStorageKey<[String]>.Default {
