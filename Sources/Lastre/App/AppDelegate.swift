@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         Task { @MainActor in
             LastreApp.store.send(.settings(.didFinishLaunching))
+            PinnedPanel.shared.restore()
         }
     }
 }

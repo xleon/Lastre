@@ -8,21 +8,62 @@ struct PopoverView: View {
     static let maxScreenFraction: CGFloat = 0.85
 
     let store: StoreOf<AppFeature>
+    var surface: PopoverSurface = .menu
+    /// In the pinned panel, the room below the panel's top edge; the menu uses the screen's height.
+    var availableHeight: CGFloat?
     @State private var contentHeight: CGFloat = 400
+    @State private var headerHeight: CGFloat = 0
 
     private var maxHeight: CGFloat {
-        (NSScreen.main?.visibleFrame.height ?? 800) * Self.maxScreenFraction
+        availableHeight ?? (NSScreen.main?.visibleFrame.height ?? 800) * Self.maxScreenFraction
     }
 
     private var visibleSections: [SectionID] {
         SectionID.allCases.filter { store.state.shows($0) }
     }
 
+    /// The header stays above the scroll view, always in sight: in the pinned panel it's the handle to
+    /// move the window.
+    private var showsHeader: Bool { visibleSections.first == .header }
+    private var scrolledSections: [SectionID] { visibleSections.filter { $0 != .header } }
+
     var body: some View {
+        VStack(spacing: 0) {
+            if showsHeader {
+                VStack(spacing: 0) {
+                    section(.header)
+                        .padding(.vertical, 10)
+                    if !scrolledSections.isEmpty {
+                        SectionDivider()
+                    }
+                }
+                .padding(.horizontal, 16)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
+            }
+            scrolledContent
+        }
+        // The popover opens with focus on its first control; without this, macOS rings it.
+        .focusEffectDisabled()
+        .frame(width: Self.width, height: min(totalHeight, maxHeight))
+        .onChange(of: min(totalHeight, maxHeight)) {
+            if surface == .panel { PinnedPanel.shared.contentHeightChanged() }
+        }
+        .background(.ultraThinMaterial)
+        .background { PopoverVisibility { PinnedPanel.shared.visibilityChanged(surface, $0) } }
+        .background { if surface == .menu { MenuWindowAnchor(height: min(totalHeight, maxHeight)) } }
+        .onAppear { PinnedPanel.shared.visibilityChanged(surface, true) }
+        .onDisappear { PinnedPanel.shared.visibilityChanged(surface, false) }
+    }
+
+    private var totalHeight: CGFloat {
+        (showsHeader ? headerHeight : 0) + contentHeight
+    }
+
+    private var scrolledContent: some View {
         ScrollView {
             VStack(spacing: 0) {
-                ForEach(visibleSections) { id in
-                    if id != visibleSections.first {
+                ForEach(scrolledSections) { id in
+                    if id != scrolledSections.first {
                         SectionDivider()
                     }
                     section(id)
@@ -33,19 +74,16 @@ struct PopoverView: View {
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
         }
         .scrollBounceBehavior(.basedOnSize)
-        // The popover opens with focus on its first control; without this, macOS rings it.
-        .focusEffectDisabled()
-        .frame(width: Self.width, height: min(contentHeight, maxHeight))
-        .background(.ultraThinMaterial)
-        .background { PopoverVisibility { store.send(.popoverVisibilityChanged($0)) } }
-        .onAppear { store.send(.popoverVisibilityChanged(true)) }
-        .onDisappear { store.send(.popoverVisibilityChanged(false)) }
+        // No scroll bar: a classic one (a mouse attached, "Show scroll bars: automatic") takes width
+        // from the content, which changes its height, which takes the bar away again, flickering
+        // between two widths. Scrolling still works with the trackpad or the wheel.
+        .scrollIndicators(.never)
     }
 
     @ViewBuilder
     private func section(_ id: SectionID) -> some View {
         switch id {
-        case .header: HeaderSection(thermal: store.thermal)
+        case .header: HeaderSection(thermal: store.thermal, surface: surface)
         case .cpu: CPUSection(store: store.scope(state: \.cpu, action: \.cpu))
         case .gpu: GPUSection(store: store.scope(state: \.gpu, action: \.gpu))
         case .memory: MemorySection(store: store.scope(state: \.memory, action: \.memory))

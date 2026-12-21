@@ -20,7 +20,7 @@ Symbol `waveform.path.ecg` + CPU % in monospaced digits (`32%`). If the thermal 
 
 ## Popover
 
-- `MenuBarExtra` with `.menuBarExtraStyle(.window)`. Fixed width **360 pt**; height follows the content, up to 85 % of the screen, scrolling beyond that.
+- `MenuBarExtra` with `.menuBarExtraStyle(.window)`. Fixed width **360 pt**; height follows the content, up to 85 % of the screen, scrolling beyond that. The popover stays hanging from the menu bar while sections open and close. The header stays fixed above the scrolling sections, and there is no scroll bar (scroll with the trackpad or the wheel): a classic one would take width from the content and make it jump.
 - Background `.ultraThinMaterial` (glass, follows the system light or dark mode). System corner radius.
 - 16 pt side margins. Sections are separated by a low-opacity `Divider`, with no cards or boxes.
 
@@ -59,7 +59,7 @@ Gray subtitle                                 └──────────�
 
 Sample copy below is in English, the base language; every string is localized (see "Copy").
 
-1. **Header**: `Lastre` in `.title3.bold` with the symbol; below it, small and gray, `Apple M1 · 16 GB · up 3 d 4 h`. On the right, the thermal state pill (colored dot + text: Nominal, Fair, Serious or Critical) and the menu button (`line.3.horizontal`) with Settings, Activity Monitor and Quit.
+1. **Header**: `Lastre` in `.title3.bold` with the symbol; below it, small and gray, `Apple M1 · 16 GB · up 3 d 4 h`. On the right, the thermal state pill (colored dot + text: Nominal, Fair, Serious or Critical), the pin button (`pin`; `pin.fill` in the accent color while pinned) and the menu button (`line.3.horizontal`) with Settings, Activity Monitor and Quit. Pinning moves the content into a floating panel at the popover's position: borderless, rounded corners, above other windows and on every Space, and it doesn't close on outside clicks. It is dragged by the header (title, subtitle and thermal pill; the pin and menu buttons keep their clicks), from the first click. Its height follows the content as in the popover, up to the bottom of the screen it is on. The menu bar icon still opens the usual popover. The panel remembers its position and, if it was pinned at quit, opens again at launch. Unpin with the same button.
 2. **Claude** (see below).
 3. **Codex** (see below).
 4. **CPU**: metric row (value "32 %", subtitle "Load 4.25 · 7.75 · 7.17"). Collapsible (chevron on the right, like macgauge's Wi-Fi): when open, per-core bars (performance and efficiency in two groups, as in macpulse) and User/System bars.

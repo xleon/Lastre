@@ -55,7 +55,9 @@ struct SparklineChart: View {
         .chartXAxis(.hidden)
         .chartYAxis(.hidden)
         .chartLegend(.hidden)
-        .frame(width: 120, height: 44)
+        // Callers set the size (MetricRow: 120 × 44; Wi-Fi: flexible width). A fixed frame here would
+        // overflow a smaller one and draw over the text next to it.
+        .clipped()
         .transaction { $0.animation = nil }
     }
 }
@@ -64,5 +66,6 @@ struct SparklineChart: View {
     let wave = (0..<60).map { 50 + 40 * sin(Double($0) / 6) }
     let other = (0..<40).map { 20 + 15 * cos(Double($0) / 4) }
     SparklineChart(primary: wave, secondary: other, tint: .blue, yDomain: 0...100)
+        .frame(width: 120, height: 44)
         .padding()
 }
