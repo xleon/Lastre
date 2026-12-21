@@ -8978,6 +8978,165 @@
           }
         }
       }
+    },
+    "Show in Spotlight and Launchpad": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Spotlight und Launchpad anzeigen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show in Spotlight and Launchpad"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar en Spotlight y Launchpad"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher dans Spotlight et Launchpad"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SpotlightとLaunchpadに表示"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar no Spotlight e no Launchpad"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показывать в Spotlight и Launchpad"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在聚焦搜索和启动台中显示"
+          }
+        }
+      }
+    },
+    "Keeps a Lastre launcher in ~/Applications that opens this install.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Legt in ~/Applications einen Lastre-Starter ab, der diese Installation öffnet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keeps a Lastre launcher in ~/Applications that opens this install."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantiene en ~/Applications un lanzador de Lastre que abre esta instalación."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garde dans ~/Applications un lanceur de Lastre qui ouvre cette installation."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このインストールを開くLastreのランチャーを~/Applicationsに置きます。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantém em ~/Applications um iniciador do Lastre que abre esta instalação."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Хранит в ~/Applications ярлык Lastre, который открывает эту установку."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 ~/Applications 中保留一个打开此安装的 Lastre 启动器。"
+          }
+        }
+      }
+    },
+    "~/Applications/Lastre.app is another app: move it away to add the launcher.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "~/Applications/Lastre.app ist eine andere App: Verschiebe sie, um den Starter hinzuzufügen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "~/Applications/Lastre.app is another app: move it away to add the launcher."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "~/Applications/Lastre.app es otra app: muévela para añadir el lanzador."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "~/Applications/Lastre.app est une autre app : déplacez-la pour ajouter le lanceur."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "~/Applications/Lastre.app は別のアプリです。ランチャーを追加するには移動してください。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "~/Applications/Lastre.app é outro app: mova-o para adicionar o iniciador."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "~/Applications/Lastre.app — другое приложение: переместите его, чтобы добавить ярлык."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "~/Applications/Lastre.app 是另一个应用：请将其移走以添加启动器。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
