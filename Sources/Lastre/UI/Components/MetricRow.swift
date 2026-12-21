@@ -62,6 +62,8 @@ struct MetricRow<Chart: View, Detail: View>: View {
                 value
                     .font(.system(size: 28, weight: .bold, design: .rounded))
                     .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
                     .contentTransition(.numericText())
                 if let subtitle {
                     subtitle

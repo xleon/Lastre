@@ -32,7 +32,7 @@ Big value                                     │    chart     │
 Gray subtitle                                 └──────────────┘
 ```
 - 16 pt SF Symbol in the section color + `.headline` title.
-- Value: `.system(size: 28, weight: .bold, design: .rounded)`, with `monospacedDigit()`.
+- Value: `.system(size: 28, weight: .bold, design: .rounded)`, with `monospacedDigit()`, always on one line: `lineLimit(1)` with `minimumScaleFactor(0.5)`, so it shrinks to fit instead of wrapping.
 - Subtitle: `.subheadline`, `.secondary`.
 - Chart on the right: about 120×44 pt, the last 60 s, 1.5 pt `LineMark` + `AreaMark` with a vertical gradient of the section color (opacity 0.35 to 0). No axes or grid. Fixed Y scale 0–100 for percentages, automatic for network.
 
@@ -59,17 +59,17 @@ Gray subtitle                                 └──────────�
 Sample copy below is in English, the base language; every string is localized (see "Copy").
 
 1. **Header**: `Lastre` in `.title3.bold` with the symbol; below it, small and gray, `Apple M1 · 16 GB · up 3 d 4 h`. On the right, the thermal state pill (colored dot + text: Nominal, Fair, Serious or Critical) and the menu button (`line.3.horizontal`) with Settings, Activity Monitor and Quit.
-2. **CPU**: metric row (value "32 %", subtitle "Load 4.25 · 7.75 · 7.17"). Collapsible (chevron on the right, like macgauge's Wi-Fi): when open, per-core bars (performance and efficiency in two groups, as in macpulse) and User/System bars.
-3. **GPU**: metric row ("16 %", "Device utilization").
-4. **Memory**: row ("69.2 / 96 GB", "Pressure · Normal", with "Normal" in green, "Warning" in yellow and "Critical" in red). Collapsible: stacked App, Wired and Compressed bar, plus Swap and Cached (as in macpulse).
-5. **Network**: row ("↓ 129 KB/s", subtitle "↑ 52 KB/s"). Chart with both series (download in solid cyan, upload in cyan at 50 %).
-6. **Wi-Fi**: compact one-line row ("Wi-Fi  −58 dBm / Good", chart and chevron). When open: SSID, channel, noise and transmit rate.
-7. **Storage**: title on the left and "608 GB free" in bold on the right; 8 pt orange progress bar with rounded corners; below, "1387 GB used" on the left and "1995 GB total" on the right, in gray.
-8. **Battery and temperature**, on one line: battery icon + "100 %" + "Plugged in" in gray on the left; thermometer + state on the right.
-9. **Top apps** (collapsed by default): a segmented picker (CPU | Memory) and the top 5 with icon, name and value on the right.
+2. **Claude** (see below).
+3. **CPU**: metric row (value "32 %", subtitle "Load 4.25 · 7.75 · 7.17"). Collapsible (chevron on the right, like macgauge's Wi-Fi): when open, per-core bars (performance and efficiency in two groups, as in macpulse) and User/System bars.
+4. **GPU**: metric row ("16 %", "Device utilization").
+5. **Memory**: row ("69.2 / 96 GB", "Pressure · Normal", with "Normal" in green, "Warning" in yellow and "Critical" in red). Collapsible: stacked App, Wired and Compressed bar, plus Swap and Cached (as in macpulse).
+6. **Network**: row ("↓ 129 KB/s", subtitle "↑ 52 KB/s"). Chart with both series (download in solid cyan, upload in cyan at 50 %).
+7. **Wi-Fi**: compact one-line row ("Wi-Fi  −58 dBm / Good", chart and chevron). When open: SSID, channel, noise and transmit rate.
+8. **Storage**: title on the left and "608 GB free" in bold on the right; 8 pt orange progress bar with rounded corners; below, "1387 GB used" on the left and "1995 GB total" on the right, in gray.
+9. **Battery and temperature**, on one line: battery icon + "100 %" + "Plugged in" in gray on the left; thermometer + state on the right.
 10. **Power and temperatures** (collapsed by default, idea from macpulse): average and maximum for the chip and GPU, fans if any, System power (SMC) and watts for the components whose energy counters move; on an M1 without root, usually only the GPU. Whatever can't be read is not shown.
 11. **Development** (see below).
-12. **Claude** (see below).
+12. **Top apps** (collapsed by default): a segmented picker (CPU | Memory) and the top 5 with icon, name and value on the right.
 13. **Footer**: "↗ Activity Monitor" on the left and "Quit" on the right, `.secondary`, borderless buttons.
 
 ### Development block
