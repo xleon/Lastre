@@ -2,7 +2,7 @@
 
 A macOS menu bar app for developers: a system monitor, a cleaner for the dead weight that piles up while building apps, and your Claude subscription usage, all in one popover.
 
-> **Status:** in development. There is no release yet.
+> **Status:** in development.
 
 ## What it shows
 
@@ -16,28 +16,50 @@ A macOS menu bar app for developers: a system monitor, a cleaner for the dead we
 
 ## Install
 
-Once the first version is released, it will install with [Homebrew](https://brew.sh):
+With [Homebrew](https://brew.sh):
 
 ```sh
 brew install xleon/tap/lastre
 ```
 
-The formula builds the app from source on your Mac, so it needs the Xcode Command Line Tools (`xcode-select --install`).
+The formula builds the app from source on your Mac, so Gatekeeper has nothing to block and no Developer ID is involved. It needs **Xcode 16.3 or later**: the Command Line Tools alone lack the SwiftUI macro plugins and the string catalog compiler.
+
+The app lands in `$(brew --prefix)/opt/lastre/Lastre.app`. Then:
+
+```sh
+brew services start lastre    # open it now and at every login
+open "$(brew --prefix)/opt/lastre/Lastre.app"    # or just open it once
+
+# Optional: an alias in /Applications for Spotlight and Launchpad (it survives upgrades)
+osascript -e "tell application \"Finder\" to make alias file to POSIX file \"$(brew --prefix)/opt/lastre/Lastre.app\" at POSIX file \"/Applications\" with properties {name:\"Lastre.app\"}"
+```
+
+Use `brew services` rather than "Open at login" in Settings: the app's own login item would point at the versioned folder that `brew upgrade` deletes, so in a Homebrew install that setting is disabled.
+
+```sh
+brew upgrade lastre       # update (rebuilds from source)
+brew services stop lastre # stop opening it at login
+brew uninstall lastre     # remove it
+```
 
 ## Build from source
 
-Requires Swift 6 (Xcode 16 or its Command Line Tools).
+Requires Xcode 16.3 or later (Swift 6.1).
 
 ```sh
 git clone https://github.com/xleon/Lastre.git
 cd Lastre
 swift build          # build
 swift test           # run the tests
-scripts/bundle.sh    # package build/Lastre.app
+scripts/bundle.sh    # package build/Lastre.app (--version X.Y.Z and --output DIR are optional)
 scripts/run.sh       # package, relaunch and open the app (arguments are passed through)
 ```
 
 To try another language, pass it through `run.sh`: `scripts/run.sh -AppleLanguages '(de)'`.
+
+## Releasing
+
+Push a `vX.Y.Z` tag. The Release workflow creates the GitHub release and points the formula in [xleon/homebrew-tap](https://github.com/xleon/homebrew-tap) at the new tarball; it needs the `HOMEBREW_TAP_TOKEN` secret, a fine-grained token with "Contents: read and write" on that repository.
 
 ## Settings
 
@@ -45,7 +67,7 @@ On first launch Lastre asks for the folder where you keep your git repositories 
 
 ## Wi-Fi network name
 
-The Wi-Fi section shows signal, channel, noise and rate without any permission. The network name needs Location access, which Lastre asks for only when you click "Show network name"; it never reads or stores your location. With ad hoc signing, macOS may ask again after each rebuild. To revoke it: System Settings → Privacy & Security → Location Services.
+The Wi-Fi section shows signal, channel, noise and rate without any permission. The network name needs Location access, which Lastre asks for only when you click "Show network name"; it never reads or stores your location. With ad hoc signing, macOS may ask again after each rebuild, including each `brew upgrade`. To revoke it: System Settings → Privacy & Security → Location Services.
 
 ## Languages
 

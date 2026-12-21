@@ -1,14 +1,31 @@
 #!/usr/bin/env bash
-# Builds Lastre in release mode and packages build/Lastre.app (ad hoc signed).
+# Builds Lastre in release mode and packages Lastre.app (ad hoc signed).
+#
+# Usage: scripts/bundle.sh [--version X.Y.Z] [--output DIR] [--disable-sandbox]
+#   --version          CFBundleShortVersionString and CFBundleVersion (default: $VERSION or 0.1.0)
+#   --output           folder the app goes in (default: build)
+#   --disable-sandbox  passed to swift build; needed inside Homebrew's sandbox, where SwiftPM can't use its own
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
 VERSION="${VERSION:-0.1.0}"
-APP="build/Lastre.app"
+OUTPUT="build"
+SWIFT_FLAGS=(-c release)
 
-swift build -c release
-BIN="$(swift build -c release --show-bin-path)"
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --version) VERSION="$2"; shift 2 ;;
+        --output) OUTPUT="$2"; shift 2 ;;
+        --disable-sandbox) SWIFT_FLAGS+=(--disable-sandbox); shift ;;
+        *) echo "Unknown argument: $1" >&2; exit 64 ;;
+    esac
+done
+
+APP="$OUTPUT/Lastre.app"
+
+swift build "${SWIFT_FLAGS[@]}"
+BIN="$(swift build "${SWIFT_FLAGS[@]}" --show-bin-path)"
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"

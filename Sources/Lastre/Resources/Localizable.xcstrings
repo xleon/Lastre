@@ -4325,6 +4325,59 @@
         }
       }
     },
+    "Installed with Homebrew: run `brew services start lastre` to open Lastre at login.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installed with Homebrew: run `brew services start lastre` to open Lastre at login."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instalada con Homebrew: ejecuta `brew services start lastre` para abrir Lastre al iniciar sesión."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Homebrew installiert: Führe `brew services start lastre` aus, um Lastre bei der Anmeldung zu öffnen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installée avec Homebrew : exécutez `brew services start lastre` pour ouvrir Lastre à l’ouverture de session."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Homebrew でインストールされています。ログイン時に Lastre を開くには `brew services start lastre` を実行してください。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instalado com o Homebrew: execute `brew services start lastre` para abrir o Lastre ao iniciar a sessão."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Установлено через Homebrew: выполните `brew services start lastre`, чтобы Lastre открывался при входе в систему."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通过 Homebrew 安装：运行 `brew services start lastre` 即可在登录时打开 Lastre。"
+          }
+        }
+      }
+    },
     "Open Login Items": {
       "extractionState": "manual",
       "localizations": {
