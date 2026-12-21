@@ -1,6 +1,6 @@
 # On a v* tag: build the app as Homebrew does, create the GitHub release and point the Homebrew
-# formula (xleon/homebrew-tap) at the tag's source tarball. Needs the HOMEBREW_TAP_TOKEN secret: a fine-grained token with
-# "Contents: read and write" on xleon/homebrew-tap.
+# formula (xleon/homebrew-tap) at the tag's source tarball. Needs the HOMEBREW_TAP_TOKEN secret: a
+# fine-grained token with "Contents: read and write" on xleon/homebrew-tap.
 name: Release
 
 on:
