@@ -1,7 +1,8 @@
 #!/usr/bin/env swift
 // Generates the app icon PNGs (Assets/AppIcon.iconset) from a Nerd Font glyph.
 // Usage: swift scripts/make-icon.swift <font.ttf> [output-folder]
-// Glyph: nf-md-weight (U+F05A1), white on a rounded square (#1F2433).
+// Glyph: nf-md-weight (U+F05A1), white with a soft shadow on a rounded square with a diagonal
+// violet-to-coral gradient (#7C4DFF to #FF7A59) and a light sheen on its top half.
 import CoreGraphics
 import CoreText
 import Foundation
@@ -12,6 +13,9 @@ let codePoint: UInt32 = 0xF05A1
 let glyphScale: CGFloat = 0.547
 let tileScale: CGFloat = 824.0 / 1024.0
 let radiusScale: CGFloat = 185.0 / 1024.0
+// Gradient from the top-left corner to the bottom-right one.
+let gradientStart = CGColor(srgbRed: 0x7C / 255, green: 0x4D / 255, blue: 0xFF / 255, alpha: 1)
+let gradientEnd = CGColor(srgbRed: 0xFF / 255, green: 0x7A / 255, blue: 0x59 / 255, alpha: 1)
 // (file name, pixel size)
 let variants: [(String, Int)] = [
     ("icon_16x16", 16), ("icon_16x16@2x", 32),
@@ -55,15 +59,39 @@ func render(size: Int) -> CGImage {
     let tileSide = canvas * tileScale
     let tile = CGRect(x: (canvas - tileSide) / 2, y: (canvas - tileSide) / 2, width: tileSide, height: tileSide)
     let radius = canvas * radiusScale
-    context.setFillColor(CGColor(srgbRed: 0x1F / 255, green: 0x24 / 255, blue: 0x33 / 255, alpha: 1))
-    context.addPath(CGPath(roundedRect: tile, cornerWidth: radius, cornerHeight: radius, transform: nil))
+    let tilePath = CGPath(roundedRect: tile, cornerWidth: radius, cornerHeight: radius, transform: nil)
+    let space = CGColorSpace(name: CGColorSpace.sRGB)!
+
+    // Drop shadow under the tile, like the system icons.
+    context.saveGState()
+    context.setShadow(offset: CGSize(width: 0, height: -canvas * 0.01), blur: canvas * 0.02,
+                      color: CGColor(srgbRed: 0, green: 0, blue: 0, alpha: 0.35))
+    context.addPath(tilePath)
+    context.setFillColor(gradientEnd)
     context.fillPath()
+    context.restoreGState()
+
+    context.saveGState()
+    context.addPath(tilePath)
+    context.clip()
+    let gradient = CGGradient(colorsSpace: space, colors: [gradientStart, gradientEnd] as CFArray, locations: [0, 1])!
+    context.drawLinearGradient(gradient, start: CGPoint(x: tile.minX, y: tile.maxY),
+                               end: CGPoint(x: tile.maxX, y: tile.minY), options: [])
+    // A light sheen fading out towards the middle.
+    let sheen = CGGradient(colorsSpace: space, colors: [
+        CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 0.22), CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 0),
+    ] as CFArray, locations: [0, 1])!
+    context.drawLinearGradient(sheen, start: CGPoint(x: tile.midX, y: tile.maxY),
+                               end: CGPoint(x: tile.midX, y: tile.midY), options: [])
+    context.restoreGState()
 
     let font = CTFontCreateWithFontDescriptor(descriptor, canvas * glyphScale, nil)
     var g = glyph
     var box = CGRect.zero
     CTFontGetBoundingRectsForGlyphs(font, .default, &g, &box, 1)
     var position = CGPoint(x: canvas / 2 - box.midX, y: canvas / 2 - box.midY)
+    context.setShadow(offset: CGSize(width: 0, height: -canvas * 0.012), blur: canvas * 0.03,
+                      color: CGColor(srgbRed: 0.15, green: 0.05, blue: 0.3, alpha: 0.45))
     context.setFillColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1))
     CTFontDrawGlyphs(font, &g, &position, 1, context)
 
