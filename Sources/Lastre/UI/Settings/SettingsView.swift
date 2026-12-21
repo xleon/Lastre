@@ -95,6 +95,30 @@ struct SettingsView: View {
         if let error = store.loginItemError {
             note(Text(verbatim: error))
         }
+
+        Picker(selection: Binding(
+            get: { store.language },
+            set: { store.send(.languageChanged($0)) }
+        )) {
+            ForEach(AppLanguage.allCases) { language in
+                if let name = language.nativeName {
+                    Text(verbatim: name).tag(language)
+                } else {
+                    Text("System language", bundle: .module).tag(language)
+                }
+            }
+        } label: {
+            Text("Language", bundle: .module)
+        }
+        .pickerStyle(.menu)
+        if store.needsRestart {
+            note(Text("Restart Lastre to apply the change.", bundle: .module))
+            if AppActions.canRelaunch {
+                Button { AppActions.relaunch() } label: {
+                    Text("Restart now", bundle: .module)
+                }
+            }
+        }
     }
 
     @ViewBuilder

@@ -116,7 +116,7 @@ Header "CODEX", same layout as Claude's, in teal `.teal`. The windows come from 
 
 ### Settings
 
-A grouped form, about 420 pt wide: General (Open at login; when the app runs from the Homebrew formula's keg, the toggle is disabled with a note pointing to `brew services start lastre`, because its own login item would point at the versioned Cellar path that `brew upgrade` removes), Sampling interval (1, 2 or 5 s), Repositories folder and Sections (one toggle per section; the header and footer can't be hidden). At the very end, the app version in small grey text ("Lastre 0.1.0"; "Lastre (development build)" when there is no bundle). On first launch, if no repositories folder is set, Lastre asks for it once with a folder picker; if cancelled, the Worktrees row offers to choose it in Settings.
+A grouped form, about 420 pt wide: General (Open at login; Language, "System language" or one of the eight languages, each by its own name; when the app runs from the Homebrew formula's keg, the toggle is disabled with a note pointing to `brew services start lastre`, because its own login item would point at the versioned Cellar path that `brew upgrade` removes), Sampling interval (1, 2 or 5 s), Repositories folder and Sections (one toggle per section; the header and footer can't be hidden). At the very end, the app version in small grey text ("Lastre 0.1.0"; "Lastre (development build)" when there is no bundle). On first launch, if no repositories folder is set, Lastre asks for it once with a folder picker; if cancelled, the Worktrees row offers to choose it in Settings.
 
 ## Behavior
 
@@ -127,9 +127,9 @@ A grouped form, about 420 pt wide: General (Open at login; when the app runs fro
 
 ## Copy
 
-The UI is localized into the same languages as nudo: English (`en`, base and fallback language), Spanish (`es`), German (`de`), French (`fr`), Japanese (`ja`), Brazilian Portuguese (`pt-BR`), Russian (`ru`) and Simplified Chinese (`zh-Hans`). The app follows the user's preferred system language (no in-app picker); if it is none of these, English.
+The UI is localized into the same languages as nudo: English (`en`, base and fallback language), Spanish (`es`), German (`de`), French (`fr`), Japanese (`ja`), Brazilian Portuguese (`pt-BR`), Russian (`ru`) and Simplified Chinese (`zh-Hans`). By default the app follows the user's preferred system language; Settings › General › Language can pick one of the eight instead. The choice is stored as the app's own `AppleLanguages` (the same preference System Settings › General › Language & Region › Applications writes) and applies on the next launch, so strings, dates, numbers and system panels all switch together: Settings says so ("Restart Lastre to apply the change.") and offers "Restart now" in the packaged app. If the language in use is none of the eight, English. Language names are shown in their own language, the one visible text outside the catalog.
 
-- Strings live in a `Localizable.xcstrings` catalog in the `Lastre` target's resources, with `defaultLocalization: "en"` in `Package.swift` and `Bundle.module` when resolving them (`Text("…", bundle: .module)`, `String(localized:bundle:)`).
+- Strings live in a `Localizable.xcstrings` catalog in the `Lastre` target's resources, with `defaultLocalization: "en"` in `Package.swift` and `Bundle.module` when resolving them (`Text("…", bundle: .module)`, `String(localized:bundle:)`). Every lookup names `Bundle.module`; the app bundle's own `.lproj` folders hold only `InfoPlist.strings`.
 - `Info.plist` with `CFBundleDevelopmentRegion = en` and `CFBundleLocalizations` listing the eight languages, so macOS picks the user's.
 - No visible string outside the catalog; every new string ships translated into all eight languages in the same change. Plurals use catalog variations, never concatenation.
 - Dates, numbers and bytes use the system formatters, which already follow language and region.

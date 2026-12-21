@@ -15,6 +15,7 @@ import Testing
             SettingsFeature()
         } withDependencies: {
             $0.defaultAppStorage = defaults
+            $0.language.current = { .system }
             configure(&$0)
         }
     }
@@ -23,6 +24,38 @@ import Testing
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("lastre-settings-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         return url
+    }
+
+    @Test func launchLanguageIsRememberedAtLaunch() async {
+        let store = makeStore {
+            $0.language.current = { .ja }
+            $0.folderPicker = FolderPickerClient { _ in nil }
+        }
+        await store.send(.didFinishLaunching) {
+            $0.language = .ja
+            $0.launchLanguage = .ja
+            $0.$reposFolderPrompted.withLock { $0 = true }
+        }
+        await store.receive(\.reposFolderChosen)
+        #expect(!store.state.needsRestart)
+    }
+
+    @Test func changingTheLanguageNeedsARestartUntilItIsBack() async {
+        let saved = LockIsolated<[AppLanguage]>([])
+        let store = makeStore { $0.language.set = { lang in saved.withValue { $0.append(lang) } } }
+
+        await store.send(.languageChanged(.es)) { $0.language = .es }
+        #expect(store.state.needsRestart)
+        await store.send(.languageChanged(.system)) { $0.language = .system }
+        #expect(!store.state.needsRestart)
+        #expect(saved.value == [.es, .system])
+    }
+
+    @Test func onAppearPicksUpAnExternalLanguageChange() async {
+        let store = makeStore { $0.language.current = { .de } }
+        await store.send(.onAppear) { $0.language = .de }
+        #expect(store.state.launchLanguage == .system)
+        #expect(store.state.needsRestart)
     }
 
     @Test func firstLaunchAsksOnceAndStoresAValidFolder() async throws {

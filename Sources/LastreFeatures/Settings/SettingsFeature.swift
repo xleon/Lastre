@@ -2,7 +2,7 @@ import ComposableArchitecture
 import Foundation
 import LastreCore
 
-/// The Settings window: open at login, sampling interval, repositories folder and visible sections.
+/// The Settings window: open at login, language, sampling interval, repositories folder and visible sections.
 @Reducer
 public struct SettingsFeature {
     @ObservableState
@@ -15,6 +15,11 @@ public struct SettingsFeature {
         public internal(set) var loginItem: LoginItemStatus = .disabled
         public internal(set) var loginItemError: String?
         public internal(set) var folderIssue: ReposFolderIssue?
+        public internal(set) var language: AppLanguage = .system
+        /// The language the app started with; a different `language` applies on the next launch.
+        public internal(set) var launchLanguage: AppLanguage = .system
+
+        public var needsRestart: Bool { language != launchLanguage }
 
         public init() {}
 
@@ -36,6 +41,7 @@ public struct SettingsFeature {
         case onAppear
         case openAtLoginToggled(Bool)
         case openLoginItemsTapped
+        case languageChanged(AppLanguage)
         case sampleIntervalChanged(Int)
         case sectionVisibilityChanged(SectionID, isVisible: Bool)
         case chooseReposFolderTapped
@@ -44,6 +50,7 @@ public struct SettingsFeature {
 
     @Dependency(\.loginItem) var loginItem
     @Dependency(\.folderPicker) var folderPicker
+    @Dependency(\.language) var language
 
     public init() {}
 
@@ -51,11 +58,15 @@ public struct SettingsFeature {
         Reduce { state, action in
             switch action {
             case .didFinishLaunching:
+                let current = language.current()
+                state.language = current
+                state.launchLanguage = current
                 guard state.reposFolder == nil, !state.reposFolderPrompted else { return .none }
                 state.$reposFolderPrompted.withLock { $0 = true }
                 return pickFolder(current: nil)
 
             case .onAppear:
+                state.language = language.current()
                 state.loginItem = loginItem.status()
                 state.loginItemError = nil
                 if let folder = state.reposFolder {
@@ -75,6 +86,11 @@ public struct SettingsFeature {
 
             case .openLoginItemsTapped:
                 loginItem.openSystemSettings()
+                return .none
+
+            case let .languageChanged(lang):
+                language.set(lang)
+                state.language = lang
                 return .none
 
             case let .sampleIntervalChanged(seconds):
