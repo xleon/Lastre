@@ -52,7 +52,7 @@ struct DeveloperSection: View {
                 store: section,
                 symbol: "externaldrive",
                 title: Text(verbatim: "Fake cleanup"),
-                tint: .teal
+                tint: .readableTeal
             ) { category in
                 switch category {
                 case "fake.safe": CleanupCategoryPresentation(title: Text(verbatim: "Safe to delete"))

@@ -59,7 +59,7 @@ private struct UsageRow: View {
         guard let window = activeWindow else { return color }
         switch UsageLevel(percent: window.percent) {
         case .normal: return color
-        case .warning: return .yellow
+        case .warning: return .readableYellow
         case .critical: return .red
         }
     }

@@ -182,7 +182,7 @@ private struct PowerRow: View {
         case .cpu: .blue
         case .gpu: .red
         case .memory: .purple
-        case .neuralEngine: .teal
+        case .neuralEngine: .readableTeal
         }
     }
 

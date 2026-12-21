@@ -10,7 +10,7 @@ struct StorageSection: View {
             HStack {
                 Image(systemName: "internaldrive")
                     .font(.system(size: 16))
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(.readableOrange)
                 Text("Storage", bundle: .module)
                     .font(.headline)
                 Spacer(minLength: 8)
@@ -24,7 +24,7 @@ struct StorageSection: View {
                 GeometryReader { proxy in
                     ZStack(alignment: .leading) {
                         Capsule().fill(.quaternary)
-                        Capsule().fill(.orange)
+                        Capsule().fill(.readableOrange)
                             .frame(width: proxy.size.width * usage.fraction)
                     }
                 }

@@ -102,7 +102,7 @@ struct CleanupRow: View {
             }
         } else if let freed = store.lastFreed {
             HStack(spacing: 6) {
-                Text("Freed \(Self.bytes(freed))", bundle: .module).foregroundStyle(.green)
+                Text("Freed \(Self.bytes(freed))", bundle: .module).foregroundStyle(.readableGreen)
                 if store.lastFailedCount > 0 {
                     Text("Failed: \(store.lastFailedCount)", bundle: .module)
                 }

@@ -33,8 +33,8 @@ struct MemorySection: View {
         guard let pressure = store.pressure else { return nil }
         let state: Text
         switch pressure {
-        case .normal: state = Text("Normal", bundle: .module).foregroundStyle(.green)
-        case .warning: state = Text("Warning", bundle: .module).foregroundStyle(.yellow)
+        case .normal: state = Text("Normal", bundle: .module).foregroundStyle(.readableGreen)
+        case .warning: state = Text("Warning", bundle: .module).foregroundStyle(.readableYellow)
         case .critical: state = Text("Critical", bundle: .module).foregroundStyle(.red)
         }
         return Text("Pressure · \(state)", bundle: .module)
@@ -71,7 +71,7 @@ private struct MemoryDetail: View {
     private var parts: [Part] {
         [
             Part(id: "app", name: "App", bytes: stats.app, color: .blue),
-            Part(id: "wired", name: "Wired", bytes: stats.wired, color: .orange),
+            Part(id: "wired", name: "Wired", bytes: stats.wired, color: .readableOrange),
             Part(id: "compressed", name: "Compressed", bytes: stats.compressed, color: .pink),
         ]
     }

@@ -13,6 +13,7 @@ struct PopoverView: View {
     var availableHeight: CGFloat?
     @State private var contentHeight: CGFloat = 400
     @State private var headerHeight: CGFloat = 0
+    @Environment(\.colorScheme) private var colorScheme
 
     private var maxHeight: CGFloat {
         availableHeight ?? (NSScreen.main?.visibleFrame.height ?? 800) * Self.maxScreenFraction
@@ -48,6 +49,9 @@ struct PopoverView: View {
         .onChange(of: min(totalHeight, maxHeight)) {
             if surface == .panel { PinnedPanel.shared.contentHeightChanged() }
         }
+        // In light mode the glass alone lets a dark desktop or window behind it turn the popover
+        // gray, with too little contrast for the text: a white layer over it keeps it light.
+        .background { if colorScheme == .light { Color.white.opacity(0.65) } }
         .background(.ultraThinMaterial)
         .background { PopoverVisibility { PinnedPanel.shared.visibilityChanged(surface, $0) } }
         .background { if surface == .menu { MenuWindowAnchor(height: min(totalHeight, maxHeight)) } }
@@ -106,7 +110,7 @@ struct PopoverView: View {
             UsageSection(
                 store: store.scope(state: \.codexUsage, action: \.codexUsage),
                 title: "Codex",
-                color: .teal,
+                color: .readableTeal,
                 failureText: "Couldn't read usage from Codex"
             )
         case .footer: FooterSection()

@@ -21,7 +21,7 @@ Symbol `waveform.path.ecg` + CPU % in monospaced digits (`32%`), always as wide 
 ## Popover
 
 - `MenuBarExtra` with `.menuBarExtraStyle(.window)`. Fixed width **360 pt**; height follows the content, up to 85 % of the screen, scrolling beyond that. The popover stays hanging from the menu bar while sections open and close. The header stays fixed above the scrolling sections, and there is no scroll bar (scroll with the trackpad or the wheel): a classic one would take width from the content and make it jump.
-- Background `.ultraThinMaterial` (glass, follows the system light or dark mode). System corner radius.
+- Background `.ultraThinMaterial` (glass, follows the system light or dark mode). In light mode a white layer at 65 % goes over the glass, so a dark desktop or window behind it doesn't turn the popover gray and the text keeps its contrast. System corner radius.
 - 16 pt side margins. Sections are separated by a low-opacity `Divider`, with no cards or boxes.
 
 ### Anatomy of a metric row (as in macgauge.png)
@@ -54,6 +54,8 @@ Gray subtitle                                 └──────────�
 | Worktrees | `arrow.triangle.branch` | mint `.mint` |
 | Claude | no logo; `sparkle` | Claude orange `#D97757` |
 | Codex | no logo; `terminal` | teal `.teal` |
+
+In light mode green, yellow, orange, mint, teal and cyan use the system's darker "Increase contrast" shades, so text, icons and charts in those colors stay readable on the light glass (`ReadableColors.swift`); dark mode uses the standard colors.
 
 ### Top to bottom order
 

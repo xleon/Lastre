@@ -13,7 +13,7 @@ struct BatteryThermalSection: View {
             if let status = store.status {
                 Image(systemName: status.symbolName)
                     .font(.system(size: 16))
-                    .foregroundStyle(status.isLow ? .red : .green)
+                    .foregroundStyle(status.isLow ? .red : .readableGreen)
                 Text(status.level, format: .percent.precision(.fractionLength(0)))
                     .font(.headline)
                     .monospacedDigit()

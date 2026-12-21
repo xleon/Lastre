@@ -5,9 +5,9 @@ extension ThermalLevel {
     /// Shared by the header pill and the battery row.
     var color: Color {
         switch self {
-        case .nominal: .green
-        case .fair: .yellow
-        case .serious: .orange
+        case .nominal: .readableGreen
+        case .fair: .readableYellow
+        case .serious: .readableOrange
         case .critical: .red
         }
     }
