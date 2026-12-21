@@ -14,6 +14,7 @@ A macOS menu bar app for developers: a system monitor, a cleaner for the dead we
 ## Requirements
 
 - macOS 14 Sonoma or later.
+- Xcode 16.3 or later: Homebrew builds the app from source (see below).
 
 ## Install
 
