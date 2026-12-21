@@ -14,6 +14,7 @@ A macOS menu bar app for developers: a system monitor, a cleaner for the dead we
 ## Requirements
 
 - macOS 14 Sonoma or later.
+- Xcode 26 or later: Homebrew builds the app from source (see below).
 
 ## Install
 
@@ -23,7 +24,7 @@ With [Homebrew](https://brew.sh):
 brew install xleon/tap/lastre
 ```
 
-The formula builds the app from source on your Mac, so Gatekeeper has nothing to block and no Developer ID is involved. It needs **Xcode 16.3 or later**: the Command Line Tools alone lack the SwiftUI macro plugins and the string catalog compiler.
+The formula builds the app from source on your Mac, so Gatekeeper has nothing to block and no Developer ID is involved. It needs **Xcode 26 or later**: the Command Line Tools alone lack the SwiftUI macro plugins and the string catalog compiler.
 
 The app lands in `$(brew --prefix)/opt/lastre/Lastre.app`. Then:
 
@@ -45,7 +46,7 @@ brew uninstall lastre     # remove it
 
 ## Build from source
 
-Requires Xcode 16.3 or later (Swift 6.1).
+Requires Xcode 26 or later (Swift 6.2).
 
 ```sh
 git clone https://github.com/xleon/Lastre.git

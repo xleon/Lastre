@@ -225,7 +225,7 @@ import Testing
         let repo = try await fixture.repository("app")
         _ = try await fixture.worktree("w", branch: "w", of: repo)
         let items = try await fixture.scanner().scan().flatMap(\.items)
-        let unset = WorktreesScanner(root: { nil }, home: fixture.home)
+        let unset = WorktreesScanner(root: { nil }, runner: GitFixture.runner, home: fixture.home)
         let locks = await unset.revalidate(items)
         #expect(locks.count == items.count && locks.values.allSatisfy { $0 == .reposFolderUnavailable })
     }

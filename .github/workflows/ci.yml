@@ -1,0 +1,42 @@
+# Builds and tests on every pull request and push to main with the oldest supported Xcode: Homebrew
+# builds Lastre from source with whatever Xcode the user has, so the app must also compile there.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-latest
+    # The oldest Xcode Lastre supports (README, formula): newer compilers accept code older ones
+    # reject, and Homebrew builds with whatever Xcode the user has.
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.0.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Show the toolchain
+        id: toolchain
+        run: |
+          xcodebuild -version && swift --version
+          echo "xcode=$(xcodebuild -version | awk 'NR == 1 { print $2 }')" >> "$GITHUB_OUTPUT"
+
+      # The dependencies (swift-syntax for the macros above all) are most of the build time. The key
+      # changes only with them or with Xcode; our own targets rebuild incrementally on top.
+      - name: Cache the SwiftPM build
+        uses: actions/cache@v6
+        with:
+          path: .build
+          key: swiftpm-${{ runner.os }}-xcode-${{ steps.toolchain.outputs.xcode }}-${{ hashFiles('Package.resolved') }}
+
+      - name: Test
+        run: swift test
+
+      - name: Build the app as Homebrew does
+        run: scripts/bundle.sh

@@ -1,6 +1,6 @@
-# On a v* tag: create the GitHub release and point the Homebrew formula (xleon/homebrew-tap) at the
-# tag's source tarball. Needs the HOMEBREW_TAP_TOKEN secret: a fine-grained token with
-# "Contents: read and write" on xleon/homebrew-tap.
+# On a v* tag: build the app as Homebrew does, create the GitHub release and point the Homebrew
+# formula (xleon/homebrew-tap) at the tag's source tarball. Needs the HOMEBREW_TAP_TOKEN secret: a
+# fine-grained token with "Contents: read and write" on xleon/homebrew-tap.
 name: Release
 
 on:
@@ -12,8 +12,28 @@ permissions:
 
 jobs:
   release:
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
+    # The oldest Xcode Lastre supports (README, formula): newer compilers accept code older ones
+    # reject, and Homebrew builds with whatever Xcode the user has.
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.0.app/Contents/Developer
     steps:
+      - uses: actions/checkout@v5
+
+      - name: Read the Xcode version
+        id: toolchain
+        run: echo "xcode=$(xcodebuild -version | awk 'NR == 1 { print $2 }')" >> "$GITHUB_OUTPUT"
+
+      # The build cache CI saves on main; tags can read it. Restore only: a release never writes it.
+      - name: Restore the SwiftPM build
+        uses: actions/cache/restore@v6
+        with:
+          path: .build
+          key: swiftpm-${{ runner.os }}-xcode-${{ steps.toolchain.outputs.xcode }}-${{ hashFiles('Package.resolved') }}
+
+      - name: Build the app as Homebrew does
+        run: scripts/bundle.sh --version "${GITHUB_REF_NAME#v}"
+
       - name: Create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -23,7 +43,7 @@ jobs:
         id: tarball
         run: |
           url="https://github.com/${GITHUB_REPOSITORY}/archive/refs/tags/${GITHUB_REF_NAME}.tar.gz"
-          sha256="$(curl -fsSL --retry 3 "$url" | sha256sum | cut -d ' ' -f 1)"
+          sha256="$(curl -fsSL --retry 3 "$url" | shasum -a 256 | cut -d ' ' -f 1)"
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "sha256=$sha256" >> "$GITHUB_OUTPUT"
 
@@ -40,7 +60,7 @@ jobs:
           URL: ${{ steps.tarball.outputs.url }}
           SHA256: ${{ steps.tarball.outputs.sha256 }}
         run: |
-          sed -i -E \
+          sed -i '' -E \
             -e "s|^  url \".*\"$|  url \"${URL}\"|" \
             -e "s|^  sha256 \".*\"$|  sha256 \"${SHA256}\"|" \
             Formula/lastre.rb

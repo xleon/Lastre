@@ -12,7 +12,7 @@ struct WiFiSection: View {
         if store.hasInterface {
             VStack(alignment: .leading, spacing: 8) {
                 Button {
-                    withAnimation(.snappy) { store.send(.setExpanded(!store.isExpanded)) }
+                    withAnimation(.snappy) { _ = store.send(.setExpanded(!store.isExpanded)) }
                 } label: {
                     summary.contentShape(Rectangle())
                 }

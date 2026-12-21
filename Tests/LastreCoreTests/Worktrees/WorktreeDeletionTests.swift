@@ -10,7 +10,8 @@ import Testing
 
     func executor(_ fixture: GitFixture, folder: URL?) -> CleanupExecutor {
         CleanupExecutor(
-            pathGuard: PathGuard(home: fixture.home, reposFolder: { folder }), xcode: NoXcode())
+            pathGuard: PathGuard(home: fixture.home, reposFolder: { folder }), runner: GitFixture.runner,
+            xcode: NoXcode())
     }
 
     @Test func aMergedCleanWorktreeIsRemovedAndItsBranchIsKept() async throws {
