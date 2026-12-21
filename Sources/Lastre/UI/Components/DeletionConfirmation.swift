@@ -14,9 +14,12 @@ struct DeletionConfirmation: View {
         if let section = store.sections.first(where: { $0.pendingDeletion != nil }),
            let pending = section.pendingDeletion {
             ZStack {
+                // Blocks clicks on the content behind, and does nothing else. It must not cancel: in the
+                // menu popover the app isn't active, so the button that asked for the confirmation acts
+                // on mouse down, the card appears under the pointer, and the mouse up would land here.
                 Color.black.opacity(0.3)
                     .contentShape(Rectangle())
-                    .onTapGesture { send(.deletionCancelled, to: section.id) }
+                    .onTapGesture {}
                 card(pending, sectionID: section.id)
             }
             .transition(.opacity)
