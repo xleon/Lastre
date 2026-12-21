@@ -29,14 +29,14 @@ struct WiFiSection: View {
         HStack(spacing: 12) {
             Image(systemName: "wifi")
                 .font(.system(size: 16))
-                .foregroundStyle(.green)
+                .foregroundStyle(.readableGreen)
             Text("Wi-Fi", bundle: .module)
                 .font(.headline)
             status
             Spacer(minLength: 0)
             if store.snapshot?.isAssociated == true {
                 // The chart gives up width before the status text wraps.
-                SparklineChart(primary: store.history.values, tint: .green, yDomain: 0...100)
+                SparklineChart(primary: store.history.values, tint: .readableGreen, yDomain: 0...100)
                     .frame(minWidth: 40, maxWidth: 120, minHeight: 28, maxHeight: 28)
             }
             Image(systemName: "chevron.right")

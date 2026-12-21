@@ -17,7 +17,7 @@ struct WorktreesSection: View {
                 store: store,
                 symbol: "arrow.triangle.branch",
                 title: Text("Worktrees", bundle: .module),
-                tint: .mint
+                tint: .readableMint
             ) { category in
                 switch category {
                 case WorktreesScanner.mergedCategory:
@@ -38,7 +38,7 @@ struct WorktreesSection: View {
             HStack(spacing: 6) {
                 Image(systemName: "arrow.triangle.branch")
                     .font(.system(size: 16))
-                    .foregroundStyle(.mint)
+                    .foregroundStyle(.readableMint)
                 Text("Worktrees", bundle: .module).font(.headline)
             }
             HStack(alignment: .firstTextBaseline) {

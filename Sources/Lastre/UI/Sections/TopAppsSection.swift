@@ -15,7 +15,7 @@ struct TopAppsSection: View {
                 HStack(spacing: 6) {
                     Image(systemName: "list.number")
                         .font(.system(size: 16))
-                        .foregroundStyle(.mint)
+                        .foregroundStyle(.readableMint)
                     Text("Top apps", bundle: .module)
                         .font(.headline)
                     Spacer(minLength: 0)

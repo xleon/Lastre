@@ -9,14 +9,14 @@ struct NetworkSection: View {
         MetricRow(
             symbol: "network",
             title: "Network",
-            tint: .cyan,
+            tint: .readableCyan,
             value: down,
             subtitle: up
         ) {
             SparklineChart(
                 primary: store.downHistory.values,
                 secondary: store.upHistory.values,
-                tint: .cyan
+                tint: .readableCyan
             )
         }
     }
