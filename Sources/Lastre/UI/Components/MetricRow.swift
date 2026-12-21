@@ -60,7 +60,7 @@ struct MetricRow<Chart: View, Detail: View>: View {
                     Image(systemName: symbol)
                         .font(.system(size: 16))
                         .foregroundStyle(tint)
-                    Text(title, bundle: .module)
+                    Text(title, bundle: .lastre)
                         .font(.headline)
                 }
                 value

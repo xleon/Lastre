@@ -28,7 +28,7 @@ struct CPUSection: View {
         let format = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(2))
         return Text(
             "Load \(load.one.formatted(format)) · \(load.five.formatted(format)) · \(load.fifteen.formatted(format))",
-            bundle: .module
+            bundle: .lastre
         )
     }
 }
@@ -49,18 +49,18 @@ private struct CPUDetail: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .bottom, spacing: 16) {
                 if !groups.performance.isEmpty {
-                    group(groups.performance) { Text("Performance cores · \($0)", bundle: .module) }
+                    group(groups.performance) { Text("Performance cores · \($0)", bundle: .lastre) }
                 }
                 if !groups.efficiency.isEmpty {
-                    group(groups.efficiency) { Text("Efficiency cores · \($0)", bundle: .module) }
+                    group(groups.efficiency) { Text("Efficiency cores · \($0)", bundle: .lastre) }
                 }
                 if !groups.other.isEmpty {
                     group(groups.other, label: nil)
                 }
             }
             VStack(spacing: 6) {
-                bar(Text("User", bundle: .module), value: usage.user)
-                bar(Text("System", bundle: .module), value: usage.system)
+                bar(Text("User", bundle: .lastre), value: usage.user)
+                bar(Text("System", bundle: .lastre), value: usage.system)
             }
         }
     }

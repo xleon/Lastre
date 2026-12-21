@@ -11,11 +11,11 @@ struct StorageSection: View {
                 Image(systemName: "internaldrive")
                     .font(.system(size: 16))
                     .foregroundStyle(.readableOrange)
-                Text("Storage", bundle: .module)
+                Text("Storage", bundle: .lastre)
                     .font(.headline)
                 Spacer(minLength: 8)
                 if let usage = store.usage {
-                    Text("\(Self.bytes(usage.available)) free", bundle: .module)
+                    Text("\(Self.bytes(usage.available)) free", bundle: .lastre)
                         .font(.headline.bold())
                         .monospacedDigit()
                 }
@@ -30,9 +30,9 @@ struct StorageSection: View {
                 }
                 .frame(height: 8)
                 HStack {
-                    Text("\(Self.bytes(usage.used)) used", bundle: .module)
+                    Text("\(Self.bytes(usage.used)) used", bundle: .lastre)
                     Spacer(minLength: 8)
-                    Text("\(Self.bytes(usage.total)) total", bundle: .module)
+                    Text("\(Self.bytes(usage.total)) total", bundle: .lastre)
                 }
                 .font(.subheadline)
                 .foregroundStyle(.secondary)

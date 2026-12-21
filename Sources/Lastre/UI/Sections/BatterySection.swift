@@ -37,13 +37,13 @@ struct BatterySection: View {
             Text(status.level, format: .percent.precision(.fractionLength(0)))
                 .font(.headline)
                 .monospacedDigit()
-            Text(stateTitle(status.state), bundle: .module)
+            Text(stateTitle(status.state), bundle: .lastre)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             Spacer(minLength: 8)
             if let health {
                 if let capacity = health.maximumCapacity {
-                    Text("Health \(percent(capacity))", bundle: .module)
+                    Text("Health \(percent(capacity))", bundle: .lastre)
                         .font(.subheadline)
                         .monospacedDigit()
                         .foregroundStyle(health.condition == .serviceRecommended ? Color.readableOrange : .secondary)
@@ -63,9 +63,9 @@ struct BatterySection: View {
                 row("Condition") {
                     switch condition {
                     case .normal:
-                        Text("Battery normal", bundle: .module)
+                        Text("Battery normal", bundle: .lastre)
                     case .serviceRecommended:
-                        Text("Service recommended", bundle: .module).foregroundStyle(Color.readableOrange)
+                        Text("Service recommended", bundle: .lastre).foregroundStyle(Color.readableOrange)
                     }
                 }
             }
@@ -75,7 +75,7 @@ struct BatterySection: View {
             if let count = health.cycleCount {
                 row("Cycle count") {
                     if let design = health.designCycleCount {
-                        Text("\(count) of \(design)", bundle: .module)
+                        Text("\(count) of \(design)", bundle: .lastre)
                     } else {
                         Text(count, format: .number)
                     }
@@ -87,7 +87,7 @@ struct BatterySection: View {
 
     private func row<Value: View>(_ title: LocalizedStringKey, @ViewBuilder value: () -> Value) -> some View {
         HStack {
-            Text(title, bundle: .module).foregroundStyle(.secondary)
+            Text(title, bundle: .lastre).foregroundStyle(.secondary)
             Spacer(minLength: 8)
             value().monospacedDigit()
         }

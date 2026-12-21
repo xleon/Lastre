@@ -29,7 +29,7 @@ struct ThermalPill: View {
     var body: some View {
         HStack(spacing: 5) {
             Circle().fill(level.color).frame(width: 7, height: 7)
-            Text(level.title, bundle: .module).font(.caption.weight(.medium))
+            Text(level.title, bundle: .lastre).font(.caption.weight(.medium))
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 3)

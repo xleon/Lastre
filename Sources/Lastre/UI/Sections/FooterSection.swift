@@ -7,7 +7,7 @@ struct FooterSection: View {
                 AppActions.openActivityMonitor()
             } label: {
                 Label {
-                    Text("Activity Monitor", bundle: .module)
+                    Text("Activity Monitor", bundle: .lastre)
                 } icon: {
                     Image(systemName: "arrow.up.right")
                 }
@@ -16,7 +16,7 @@ struct FooterSection: View {
             Button {
                 AppActions.quit()
             } label: {
-                Text("Quit", bundle: .module)
+                Text("Quit", bundle: .lastre)
             }
         }
         .buttonStyle(.borderless)

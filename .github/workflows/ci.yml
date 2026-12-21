@@ -35,8 +35,33 @@ jobs:
           path: .build
           key: swiftpm-${{ runner.os }}-xcode-${{ steps.toolchain.outputs.xcode }}-${{ hashFiles('Package.resolved') }}
 
+      - name: Check that the app never uses Bundle.module
+        run: |
+          if grep -rnE '\.module([^A-Za-z0-9_]|$)' Sources/Lastre --include='*.swift' \
+            | grep -v '^Sources/Lastre/App/Bundle+Lastre.swift:'; then
+            echo "::error::Use Bundle.lastre: Bundle.module can't find the resources once Homebrew deletes the build folder"
+            exit 1
+          fi
+
       - name: Test
         run: swift test
 
       - name: Build the app as Homebrew does
         run: scripts/bundle.sh
+
+      # Homebrew deletes the build folder once the app is installed, so the app must find its resources
+      # inside Lastre.app. Hide the build folder's copy and check the app is still running after a while.
+      - name: Launch the app without the build folder
+        run: |
+          bin="$(swift build -c release --show-bin-path)"
+          mv "$bin/Lastre_Lastre.bundle" "$RUNNER_TEMP/Lastre_Lastre.bundle"
+          trap 'mv "$RUNNER_TEMP/Lastre_Lastre.bundle" "$bin/Lastre_Lastre.bundle"' EXIT
+          build/Lastre.app/Contents/MacOS/Lastre &
+          pid=$!
+          sleep 15
+          if ! kill -0 "$pid" 2>/dev/null; then
+            wait "$pid"; status=$?
+            echo "::error::Lastre quit within 15 s (exit status $status)"
+            exit 1
+          fi
+          kill "$pid"

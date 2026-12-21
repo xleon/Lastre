@@ -13,7 +13,7 @@ struct DeveloperSection: View {
             SectionHeader(title: "Development") {
                 HStack(spacing: 8) {
                     if store.totalReclaimable > 0 {
-                        Text("\(Self.bytes(store.totalReclaimable)) reclaimable", bundle: .module)
+                        Text("\(Self.bytes(store.totalReclaimable)) reclaimable", bundle: .lastre)
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .monospacedDigit()
@@ -26,8 +26,8 @@ struct DeveloperSection: View {
                     }
                     .buttonStyle(.borderless)
                     .foregroundStyle(.secondary)
-                    .help(Text("Refresh", bundle: .module))
-                    .accessibilityLabel(Text("Refresh", bundle: .module))
+                    .help(Text("Refresh", bundle: .lastre))
+                    .accessibilityLabel(Text("Refresh", bundle: .lastre))
                 }
             }
             ForEach(store.scope(state: \.sections, action: \.sections)) { section in

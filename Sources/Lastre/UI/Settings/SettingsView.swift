@@ -12,7 +12,7 @@ struct SettingsView: View {
             Section {
                 openAtLogin
             } header: {
-                Text("General", bundle: .module)
+                Text("General", bundle: .lastre)
             }
 
             Section {
@@ -21,10 +21,10 @@ struct SettingsView: View {
                     set: { store.send(.sampleIntervalChanged($0)) }
                 )) {
                     ForEach(SettingsFeature.State.intervals, id: \.self) { seconds in
-                        Text("\(seconds) s", bundle: .module).tag(seconds)
+                        Text("\(seconds) s", bundle: .lastre).tag(seconds)
                     }
                 } label: {
-                    Text("Sampling interval", bundle: .module)
+                    Text("Sampling interval", bundle: .lastre)
                 }
                 .pickerStyle(.segmented)
             }
@@ -32,7 +32,7 @@ struct SettingsView: View {
             Section {
                 reposFolder
             } header: {
-                Text("Repositories folder", bundle: .module)
+                Text("Repositories folder", bundle: .lastre)
             }
 
             Section {
@@ -41,11 +41,11 @@ struct SettingsView: View {
                         get: { store.state.isVisible(id) },
                         set: { store.send(.sectionVisibilityChanged(id, isVisible: $0)) }
                     )) {
-                        Text(id.title, bundle: .module)
+                        Text(id.title, bundle: .lastre)
                     }
                 }
             } header: {
-                Text("Sections", bundle: .module)
+                Text("Sections", bundle: .lastre)
             }
 
             Section {} footer: {
@@ -60,9 +60,9 @@ struct SettingsView: View {
     private var versionFooter: some View {
         Group {
             if let version = AppVersion.shortVersion(from: Bundle.main.infoDictionary) {
-                Text("Lastre \(version)", bundle: .module)
+                Text("Lastre \(version)", bundle: .lastre)
             } else {
-                Text("Lastre (development build)", bundle: .module)
+                Text("Lastre (development build)", bundle: .lastre)
             }
         }
         .font(.caption)
@@ -76,20 +76,20 @@ struct SettingsView: View {
             get: { store.loginItem == .enabled || store.loginItem == .requiresApproval },
             set: { store.send(.openAtLoginToggled($0)) }
         )) {
-            Text("Open at login", bundle: .module)
+            Text("Open at login", bundle: .lastre)
         }
         .disabled(store.loginItem == .unavailable || store.loginItem == .managedByHomebrew)
 
         if store.loginItem == .unavailable {
-            note(Text("Only available in the packaged app.", bundle: .module))
+            note(Text("Only available in the packaged app.", bundle: .lastre))
         }
         if store.loginItem == .managedByHomebrew {
-            note(Text("Installed with Homebrew: run `brew services start lastre` to open Lastre at login.", bundle: .module))
+            note(Text("Installed with Homebrew: run `brew services start lastre` to open Lastre at login.", bundle: .lastre))
         }
         if store.loginItem == .requiresApproval {
-            note(Text("Allow Lastre in System Settings.", bundle: .module))
+            note(Text("Allow Lastre in System Settings.", bundle: .lastre))
             Button { store.send(.openLoginItemsTapped) } label: {
-                Text("Open Login Items", bundle: .module)
+                Text("Open Login Items", bundle: .lastre)
             }
         }
         if let error = store.loginItemError {
@@ -104,18 +104,18 @@ struct SettingsView: View {
                 if let name = language.nativeName {
                     Text(verbatim: name).tag(language)
                 } else {
-                    Text("System language", bundle: .module).tag(language)
+                    Text("System language", bundle: .lastre).tag(language)
                 }
             }
         } label: {
-            Text("Language", bundle: .module)
+            Text("Language", bundle: .lastre)
         }
         .pickerStyle(.menu)
         if store.needsRestart {
-            note(Text("Restart Lastre to apply the change.", bundle: .module))
+            note(Text("Restart Lastre to apply the change.", bundle: .lastre))
             if AppActions.canRelaunch {
                 Button { AppActions.relaunch() } label: {
-                    Text("Restart now", bundle: .module)
+                    Text("Restart now", bundle: .lastre)
                 }
             }
         }
@@ -125,7 +125,7 @@ struct SettingsView: View {
     private var reposFolder: some View {
         LabeledContent {
             Button { store.send(.chooseReposFolderTapped) } label: {
-                Text("Choose…", bundle: .module)
+                Text("Choose…", bundle: .lastre)
             }
         } label: {
             if let folder = store.reposFolder {
@@ -133,11 +133,11 @@ struct SettingsView: View {
                     .lineLimit(1)
                     .truncationMode(.middle)
             } else {
-                Text("Not set", bundle: .module).foregroundStyle(.secondary)
+                Text("Not set", bundle: .lastre).foregroundStyle(.secondary)
             }
         }
         if let issue = store.folderIssue {
-            Text(issue.message, bundle: .module)
+            Text(issue.message, bundle: .lastre)
                 .font(.caption)
                 .foregroundStyle(.red)
         }
