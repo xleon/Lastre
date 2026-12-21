@@ -12,6 +12,11 @@ extension SharedReaderKey where Self == AppStorageKey<Bool>.Default {
     public static var reposFolderPrompted: Self { Self[.appStorage("reposFolderPrompted"), default: false] }
 }
 
+extension SharedReaderKey where Self == AppStorageKey<Bool>.Default {
+    /// Whether a Homebrew install keeps a launcher in `~/Applications` for Spotlight and Launchpad.
+    public static var showsInSpotlight: Self { Self[.appStorage("showsInSpotlight"), default: true] }
+}
+
 extension SharedReaderKey where Self == AppStorageKey<Int>.Default {
     /// Seconds between samples while the popover is open: 1, 2 or 5.
     public static var sampleInterval: Self { Self[.appStorage("sampleInterval"), default: SettingsFeature.State.defaultInterval] }

@@ -16,6 +16,7 @@ import Testing
         } withDependencies: {
             $0.defaultAppStorage = defaults
             $0.language.current = { .system }
+            $0.spotlightLauncher.isAvailable = { false }
             configure(&$0)
         }
     }
@@ -202,4 +203,81 @@ import Testing
         ) }
         await store.send(.onAppear) { $0.loginItem = .managedByHomebrew }
     }
+
+    // MARK: Spotlight launcher
+
+    /// A launcher client over an in-memory flag, recording each call.
+    private func launcher(
+        installed: Bool, calls: LockIsolated<[String]>, failure: (any Error)? = nil
+    ) -> SpotlightLauncherClient {
+        let isInstalled = LockIsolated(installed)
+        return SpotlightLauncherClient(
+            isAvailable: { true },
+            isInstalled: { isInstalled.value },
+            install: {
+                calls.withValue { $0.append("install") }
+                if let failure { throw failure }
+                isInstalled.setValue(true)
+            },
+            remove: {
+                calls.withValue { $0.append("remove") }
+                isInstalled.setValue(false)
+            }
+        )
+    }
+
+    /// A store whose first launch has already asked for the repositories folder.
+    private func launchedStore(_ launcher: SpotlightLauncherClient, showsInSpotlight: Bool = true) -> TestStoreOf<SettingsFeature> {
+        let defaults = makeDefaults()
+        defaults.set(true, forKey: "reposFolderPrompted")
+        defaults.set(showsInSpotlight, forKey: "showsInSpotlight")
+        return makeStore(defaults: defaults) { $0.spotlightLauncher = launcher }
+    }
+
+    @Test func launchMakesTheMissingLauncher() async {
+        let calls = LockIsolated<[String]>([])
+        let store = launchedStore(launcher(installed: false, calls: calls))
+        await store.send(.didFinishLaunching) { $0.spotlightLauncherAvailable = true }
+        #expect(calls.value == ["install"])
+    }
+
+    @Test func launchLeavesAnExistingLauncherAlone() async {
+        let calls = LockIsolated<[String]>([])
+        let store = launchedStore(launcher(installed: true, calls: calls))
+        await store.send(.didFinishLaunching) { $0.spotlightLauncherAvailable = true }
+        #expect(calls.value.isEmpty)
+    }
+
+    @Test func launchDoesNotRemakeALauncherSwitchedOff() async {
+        let calls = LockIsolated<[String]>([])
+        let store = launchedStore(launcher(installed: false, calls: calls), showsInSpotlight: false)
+        await store.send(.didFinishLaunching) { $0.spotlightLauncherAvailable = true }
+        #expect(calls.value.isEmpty)
+    }
+
+    @Test func noLauncherOutsideHomebrew() async {
+        let defaults = makeDefaults()
+        defaults.set(true, forKey: "reposFolderPrompted")
+        // Not available: install and isInstalled stay unimplemented and would fail the test if called.
+        let store = makeStore(defaults: defaults)
+        await store.send(.didFinishLaunching)
+    }
+
+    @Test func togglingRemovesAndMakesTheLauncher() async {
+        let calls = LockIsolated<[String]>([])
+        let store = launchedStore(launcher(installed: true, calls: calls))
+        await store.send(.showInSpotlightToggled(false)) { $0.$showsInSpotlight.withLock { $0 = false } }
+        await store.send(.showInSpotlightToggled(true)) { $0.$showsInSpotlight.withLock { $0 = true } }
+        #expect(calls.value == ["remove", "install"])
+    }
+
+    @Test func anotherAppAtTheLaunchersPathIsReported() async {
+        let calls = LockIsolated<[String]>([])
+        let store = launchedStore(launcher(installed: false, calls: calls, failure: SpotlightLauncher.Failure.foreignBundle))
+        await store.send(.didFinishLaunching) {
+            $0.spotlightLauncherAvailable = true
+            $0.spotlightLauncherIssue = .foreignApp
+        }
+    }
+
 }

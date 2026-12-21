@@ -96,6 +96,24 @@ struct SettingsView: View {
             note(Text(verbatim: error))
         }
 
+        if store.spotlightLauncherAvailable {
+            Toggle(isOn: Binding(
+                get: { store.showsInSpotlight },
+                set: { store.send(.showInSpotlightToggled($0)) }
+            )) {
+                Text("Show in Spotlight and Launchpad", bundle: .lastre)
+            }
+            note(Text("Keeps a Lastre launcher in ~/Applications that opens this install.", bundle: .lastre))
+            switch store.spotlightLauncherIssue {
+            case .foreignApp:
+                note(Text("~/Applications/Lastre.app is another app: move it away to add the launcher.", bundle: .lastre))
+            case let .failed(message):
+                note(Text(verbatim: message))
+            case nil:
+                EmptyView()
+            }
+        }
+
         Picker(selection: Binding(
             get: { store.language },
             set: { store.send(.languageChanged($0)) }

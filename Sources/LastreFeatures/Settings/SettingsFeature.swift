@@ -2,7 +2,15 @@ import ComposableArchitecture
 import Foundation
 import LastreCore
 
-/// The Settings window: open at login, language, sampling interval, repositories folder and visible sections.
+/// Why the Spotlight launcher couldn't be made or removed.
+public enum SpotlightLauncherIssue: Equatable, Sendable {
+    /// `~/Applications/Lastre.app` is another app, which is left alone.
+    case foreignApp
+    case failed(String)
+}
+
+/// The Settings window: open at login, the Spotlight launcher, language, sampling interval, repositories
+/// folder and visible sections.
 @Reducer
 public struct SettingsFeature {
     @ObservableState
@@ -11,9 +19,13 @@ public struct SettingsFeature {
         @Shared(.reposFolderPrompted) public var reposFolderPrompted: Bool
         @Shared(.sampleInterval) public var sampleInterval: Int
         @Shared(.hiddenSections) public var hiddenSections: [String]
+        @Shared(.showsInSpotlight) public var showsInSpotlight: Bool
 
         public internal(set) var loginItem: LoginItemStatus = .disabled
         public internal(set) var loginItemError: String?
+        /// Only a Homebrew install has a launcher: elsewhere the app is already where Spotlight looks.
+        public internal(set) var spotlightLauncherAvailable = false
+        public internal(set) var spotlightLauncherIssue: SpotlightLauncherIssue?
         public internal(set) var folderIssue: ReposFolderIssue?
         public internal(set) var language: AppLanguage = .system
         /// The language the app started with; a different `language` applies on the next launch.
@@ -41,6 +53,7 @@ public struct SettingsFeature {
         case onAppear
         case openAtLoginToggled(Bool)
         case openLoginItemsTapped
+        case showInSpotlightToggled(Bool)
         case languageChanged(AppLanguage)
         case sampleIntervalChanged(Int)
         case sectionVisibilityChanged(SectionID, isVisible: Bool)
@@ -51,6 +64,7 @@ public struct SettingsFeature {
     @Dependency(\.loginItem) var loginItem
     @Dependency(\.folderPicker) var folderPicker
     @Dependency(\.language) var language
+    @Dependency(\.spotlightLauncher) var spotlightLauncher
 
     public init() {}
 
@@ -61,6 +75,12 @@ public struct SettingsFeature {
                 let current = language.current()
                 state.language = current
                 state.launchLanguage = current
+                state.spotlightLauncherAvailable = spotlightLauncher.isAvailable()
+                // Made at launch, not by the formula, which can't write outside Homebrew's prefix.
+                // Only when missing: switched off in Settings, it stays gone.
+                if state.spotlightLauncherAvailable, state.showsInSpotlight, !spotlightLauncher.isInstalled() {
+                    state.spotlightLauncherIssue = Self.attempt(spotlightLauncher.install)
+                }
                 guard state.reposFolder == nil, !state.reposFolderPrompted else { return .none }
                 state.$reposFolderPrompted.withLock { $0 = true }
                 return pickFolder(current: nil)
@@ -69,6 +89,7 @@ public struct SettingsFeature {
                 state.language = language.current()
                 state.loginItem = loginItem.status()
                 state.loginItemError = nil
+                state.spotlightLauncherAvailable = spotlightLauncher.isAvailable()
                 if let folder = state.reposFolder {
                     state.folderIssue = ReposFolderValidator.validate(folder)
                 }
@@ -86,6 +107,11 @@ public struct SettingsFeature {
 
             case .openLoginItemsTapped:
                 loginItem.openSystemSettings()
+                return .none
+
+            case let .showInSpotlightToggled(isOn):
+                state.$showsInSpotlight.withLock { $0 = isOn }
+                state.spotlightLauncherIssue = Self.attempt(isOn ? spotlightLauncher.install : spotlightLauncher.remove)
                 return .none
 
             case let .languageChanged(lang):
@@ -119,6 +145,18 @@ public struct SettingsFeature {
                 }
                 return .none
             }
+        }
+    }
+
+    /// Runs a launcher operation; what went wrong, if anything, for Settings to show.
+    private static func attempt(_ operation: () throws -> Void) -> SpotlightLauncherIssue? {
+        do {
+            try operation()
+            return nil
+        } catch SpotlightLauncher.Failure.foreignBundle {
+            return .foreignApp
+        } catch {
+            return .failed(error.localizedDescription)
         }
     }
 
