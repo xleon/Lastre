@@ -243,6 +243,42 @@ import Testing
         await store.receive(\.freedNoticeExpired) { $0.lastFreed = nil }
     }
 
+    /// Nothing freed, one item skipped: the row still has something to say, then forgets it.
+    @Test func aDeletionThatOnlySkipsIsReported() async {
+        let clock = TestClock()
+        let store = TestStore(initialState: CleanupSectionFeature.State(id: "s", snapshot: Self.snapshot(at: Self.now))) {
+            CleanupSectionFeature()
+        } withDependencies: {
+            $0.date.now = Self.now
+            $0.continuousClock = clock
+            $0.cleanup.saveCache = { _, _ in }
+            $0.cleanup.clean = { _, _ in
+                AsyncStream { continuation in
+                    continuation.yield(.finished(CleanupReport(skipped: ["a"])))
+                    continuation.finish()
+                }
+            }
+            $0.cleanup.scan = { _ in Self.snapshot(at: Self.now).categories }
+        }
+        await store.send(.cleanTapped(categoryID: nil)) {
+            $0.pendingDeletion = PendingDeletion(itemIDs: ["a"], names: [.verbatim("a")], bytes: 100)
+        }
+        await store.send(.deletionConfirmed) {
+            $0.pendingDeletion = nil
+            $0.progress = CleanupProgress(done: 0, total: 1)
+        }
+        await store.receive(\.cleanFinished) {
+            $0.progress = nil
+            $0.lastSkippedCount = 1
+            $0.isScanning = true
+        }
+        #expect(store.state.hasDeletionNotice)
+        await store.receive(\.scanFinished) { $0.isScanning = false }
+        await clock.advance(by: .seconds(5))
+        await store.receive(\.freedNoticeExpired) { $0.lastSkippedCount = 0 }
+        #expect(!store.state.hasDeletionNotice)
+    }
+
     @Test func cancellingTheDialogDeletesNothing() async {
         let store = TestStore(initialState: CleanupSectionFeature.State(id: "s", snapshot: Self.snapshot(at: Self.now))) {
             CleanupSectionFeature()

@@ -83,6 +83,7 @@ public struct WorktreesScanner: CleanupScanner {
         let cwds = await workingDirectories()
         var locks: [CleanupItem.ID: LockReason] = [:]
         var listings: [URL: [ListedWorktree]?] = [:]
+        var targets: [URL: [String]] = [:]
         for item in items {
             guard case let .gitWorktreeRemove(repo, path)? = item.actions.first else { continue }
             if listings[repo] == nil { listings[repo] = .some(try? await worktrees(of: repo)) }
@@ -91,7 +92,14 @@ public struct WorktreesScanner: CleanupScanner {
             let resolved = PathGuard.resolve(path)
             // Gone since the scan: `git worktree remove` will just fail.
             guard let worktree = listing.first(where: { PathGuard.resolve($0.path) == resolved }) else { continue }
-            if let lock = await lock(for: worktree, repo: repo, isMerged: false, cwds: cwds) { locks[item.id] = lock }
+            // Merged as the scan decides it: a squash-merged detached HEAD is in no ref, and only being
+            // merged keeps it from counting as commits nothing else has.
+            var isMerged = false
+            if worktree.isDetached {
+                if targets[repo] == nil { targets[repo] = await Merge.targets(in: repo, git: git) }
+                isMerged = await Merge.isMerged(head: worktree.head, targets: targets[repo] ?? [], in: repo, git: git)
+            }
+            if let lock = await lock(for: worktree, repo: repo, isMerged: isMerged, cwds: cwds) { locks[item.id] = lock }
         }
         return locks
     }

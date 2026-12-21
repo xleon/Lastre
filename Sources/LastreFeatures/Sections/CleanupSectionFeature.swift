@@ -34,6 +34,8 @@ public struct CleanupSectionFeature {
         /// "Freed X GB", for a few seconds after a deletion.
         public internal(set) var lastFreed: Int64?
         public internal(set) var lastFailedCount = 0
+        /// Items the deletion left alone because they were locked by then (in use, changed…).
+        public internal(set) var lastSkippedCount = 0
         public internal(set) var pendingDeletion: PendingDeletion?
         public var isExpanded = false
 
@@ -45,6 +47,8 @@ public struct CleanupSectionFeature {
 
         public var categories: [CleanupCategory] { snapshot?.categories ?? [] }
         public var isDeleting: Bool { progress != nil }
+        /// Whether the last deletion has something to report: what it freed, or what it couldn't delete.
+        public var hasDeletionNotice: Bool { lastFreed != nil || lastFailedCount > 0 || lastSkippedCount > 0 }
         /// Everything that can be deleted now.
         public var reclaimableBytes: Int64 { categories.reclaimableBytes }
         /// What can be freed without a second thought.
@@ -140,6 +144,7 @@ public struct CleanupSectionFeature {
                 state.progress = CleanupProgress(done: 0, total: pending.itemIDs.count)
                 state.lastFreed = nil
                 state.lastFailedCount = 0
+                state.lastSkippedCount = 0
                 state.isScanning = false
                 let ids = Set(pending.itemIDs)
                 let categories = state.categories.compactMap { category -> CleanupCategory? in
@@ -173,6 +178,7 @@ public struct CleanupSectionFeature {
                 state.selection.subtract(report.succeeded)
                 state.lastFreed = report.freed > 0 ? report.freed : nil
                 state.lastFailedCount = report.failed.count
+                state.lastSkippedCount = report.skipped.count
                 let clock = clock
                 return .merge(
                     scan(&state),
@@ -186,6 +192,7 @@ public struct CleanupSectionFeature {
             case .freedNoticeExpired:
                 state.lastFreed = nil
                 state.lastFailedCount = 0
+                state.lastSkippedCount = 0
                 return .none
             }
         }

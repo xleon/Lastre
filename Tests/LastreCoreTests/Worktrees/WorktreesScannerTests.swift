@@ -220,6 +220,30 @@ import Testing
         #expect(locks[try #require(categories.item(named: "held")).id] == .gitLocked(nil))
     }
 
+    /// A pull request checked out detached and squash-merged: no ref contains its commit, but it's
+    /// merged. Revalidation must agree with the scan, or the executor skips it without a word.
+    @Test func revalidateLetsASquashMergedDetachedWorktreeGo() async throws {
+        let fixture = try GitFixture()
+        let repo = try await fixture.repository("app")
+        let pr = try await fixture.worktree("pr", of: repo)
+        try await fixture.commit("change\n", in: pr, message: "change")
+        let head = try await fixture.git("rev-parse", "HEAD", in: pr).trimmingCharacters(in: .whitespacesAndNewlines)
+        try await fixture.git("merge", "--squash", head, in: repo)
+        try await fixture.git("commit", "-q", "-m", "squash", in: repo)
+        let lost = try await fixture.worktree("lost", of: repo)
+        try await fixture.commit("only here\n", in: lost)
+
+        let scanner = fixture.scanner()
+        let categories = try await scanner.scan()
+        let prItem = try #require(categories.item(named: "pr"))
+        #expect(categories.category(of: "pr") == Self.merged)
+        #expect(prItem.lock == nil)
+
+        let locks = await scanner.revalidate(categories.flatMap(\.items))
+        #expect(locks[prItem.id] == nil)
+        #expect(locks[try #require(categories.item(named: "lost")).id] == .unreachableCommits)
+    }
+
     @Test func revalidateLocksEverythingWhenTheFolderIsGone() async throws {
         let fixture = try GitFixture()
         let repo = try await fixture.repository("app")
