@@ -12,7 +12,8 @@ struct CleanupCategoryPresentation {
 
 /// A collapsible row of the Development block (simulators, DerivedData, worktrees).
 /// Collapsed: the total and what can be freed safely. Expanded: categories with checkboxes,
-/// locked items with a padlock, and the buttons that start a deletion (always after a confirmation).
+/// locked items with a padlock, and the buttons that start a deletion (always after the confirmation
+/// `DeletionConfirmation` shows over the popover).
 struct CleanupRow: View {
     let store: StoreOf<CleanupSectionFeature>
     let symbol: String
@@ -21,8 +22,6 @@ struct CleanupRow: View {
     /// What the collapsed row says when the section's tool is missing, if more specific than the generic text ("Requires Xcode").
     var toolMissingText: Text?
     let presentation: (String) -> CleanupCategoryPresentation
-
-    private static let maxListedNames = 8
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -36,27 +35,6 @@ struct CleanupRow: View {
             if store.isExpanded {
                 detail.transition(.opacity)
             }
-        }
-        .confirmationDialog(
-            dialogTitle,
-            isPresented: Binding(
-                get: { store.pendingDeletion != nil },
-                set: { if !$0 { store.send(.deletionCancelled) } }
-            ),
-            titleVisibility: .visible
-        ) {
-            Button(role: .destructive) {
-                store.send(.deletionConfirmed)
-            } label: {
-                Text("Delete", bundle: .lastre)
-            }
-            Button(role: .cancel) {
-                store.send(.deletionCancelled)
-            } label: {
-                Text("Cancel", bundle: .lastre)
-            }
-        } message: {
-            Text(verbatim: dialogMessage)
         }
     }
 
@@ -209,32 +187,13 @@ struct CleanupRow: View {
         .opacity(item.isLocked ? 0.7 : 1)
     }
 
-    // MARK: Confirmation
-
-    private var dialogTitle: Text {
-        guard let pending = store.pendingDeletion else { return Text(verbatim: "") }
-        return Text("Delete \(pending.itemIDs.count) items (\(Self.bytes(pending.bytes)))?", bundle: .lastre)
-    }
-
-    /// Up to eight names, then "and N more".
-    private var dialogMessage: String {
-        guard let pending = store.pendingDeletion else { return "" }
-        var lines = pending.names.prefix(Self.maxListedNames).map(Self.name)
-        let extra = pending.names.count - Self.maxListedNames
-        if extra > 0 {
-            lines.append(String(
-                format: String(localized: "and %lld more", bundle: .lastre), extra))
-        }
-        return lines.joined(separator: "\n")
-    }
-
     // MARK: Formatting
 
-    private static func bytes(_ value: Int64) -> String {
+    static func bytes(_ value: Int64) -> String {
         ByteCountFormatter.string(fromByteCount: value, countStyle: .file)
     }
 
-    private static func name(_ name: CleanupName) -> String {
+    static func name(_ name: CleanupName) -> String {
         switch name {
         case let .verbatim(text): text
         case let .localized(key, count):
