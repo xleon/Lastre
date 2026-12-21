@@ -2,8 +2,6 @@
 
 A macOS menu bar app for developers: a system monitor, a cleaner for the dead weight that piles up while building apps, and your Claude subscription usage, all in one popover.
 
-> **Status:** in development.
-
 ## What it shows
 
 - **System**: CPU (with per-core bars), GPU, memory pressure, network, Wi-Fi signal, storage, battery, thermal state, top apps by CPU and memory, and power and temperatures where they can be read.
@@ -56,10 +54,6 @@ scripts/run.sh       # package, relaunch and open the app (arguments are passed 
 ```
 
 To try another language, pass it through `run.sh`: `scripts/run.sh -AppleLanguages '(de)'`.
-
-## Releasing
-
-Push a `vX.Y.Z` tag. The Release workflow creates the GitHub release and points the formula in [xleon/homebrew-tap](https://github.com/xleon/homebrew-tap) at the new tarball; it needs the `HOMEBREW_TAP_TOKEN` secret, a fine-grained token with "Contents: read and write" on that repository.
 
 ## Settings
 
