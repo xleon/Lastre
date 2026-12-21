@@ -32,15 +32,18 @@ The app lands in `$(brew --prefix)/opt/lastre/Lastre.app`. Then:
 brew services start lastre    # open it now and at every login
 open "$(brew --prefix)/opt/lastre/Lastre.app"    # or just open it once
 
-# Optional: an alias in /Applications for Spotlight and Launchpad (it survives upgrades)
-osascript -e "tell application \"Finder\" to make alias file to POSIX file \"$(brew --prefix)/opt/lastre/Lastre.app\" at POSIX file \"/Applications\" with properties {name:\"Lastre.app\"}"
+# Optional: a launcher in ~/Applications for Spotlight and Launchpad (it survives upgrades)
+lastre-launcher
 ```
+
+`lastre-launcher` creates `~/Applications/Lastre.app`, a small app that opens the installed Lastre through its stable `opt` path. Don't use a Finder alias instead: it records the versioned folder that `brew upgrade` deletes, and older macOS versions show it in Spotlight as a document. If you made one before, remove it with `rm /Applications/Lastre.app`.
 
 Use `brew services` rather than "Open at login" in Settings: the app's own login item would point at the versioned folder that `brew upgrade` deletes, so in a Homebrew install that setting is disabled.
 
 ```sh
 brew upgrade lastre       # update (rebuilds from source)
 brew services stop lastre # stop opening it at login
+lastre-launcher --remove  # remove the launcher (before uninstalling)
 brew uninstall lastre     # remove it
 ```
 

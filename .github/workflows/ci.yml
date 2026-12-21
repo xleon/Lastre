@@ -60,6 +60,18 @@ jobs:
             fi
           done
 
+      - name: Create and remove the Spotlight launcher
+        run: |
+          export HOME="$RUNNER_TEMP/home"
+          scripts/lastre-launcher --app build/Lastre.app
+          launcher="$HOME/Applications/Lastre.app"
+          plutil -lint "$launcher/Contents/Info.plist"
+          test -x "$launcher/Contents/MacOS/launcher"
+          test -s "$launcher/Contents/Resources/AppIcon.icns"
+          grep -qF "$PWD/build/Lastre.app" "$launcher/Contents/MacOS/launcher"
+          scripts/lastre-launcher --remove
+          test ! -e "$launcher"
+
       # Homebrew deletes the build folder once the app is installed, so the app must find its resources
       # inside Lastre.app. Hide the build folder's copy and check the app is still running after a while.
       - name: Launch the app without the build folder

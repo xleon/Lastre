@@ -1,0 +1,89 @@
+#!/bin/bash
+# Creates ~/Applications/Lastre.app: a small launcher that opens the Homebrew-installed Lastre, so it
+# shows up in Spotlight and Launchpad with its icon. It opens the stable opt path, so it keeps working
+# after `brew upgrade`, unlike a Finder alias, which records the versioned Cellar folder.
+#
+# Usage: lastre-launcher [--remove] [--app PATH]
+#   --remove  delete the launcher
+#   --app     the Lastre.app to open (default: $(brew --prefix)/opt/lastre/Lastre.app)
+set -euo pipefail
+
+LAUNCHER_ID="net.xleon.Lastre.launcher"
+DEST="$HOME/Applications/Lastre.app"
+LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+REMOVE=0
+APP=""
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --remove) REMOVE=1; shift ;;
+        --app) APP="$2"; shift 2 ;;
+        -h|--help) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        *) echo "Unknown argument: $1" >&2; exit 64 ;;
+    esac
+done
+
+# Only ever replace or delete a launcher this script made.
+is_launcher() {
+    [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$1/Contents/Info.plist" 2>/dev/null)" == "$LAUNCHER_ID" ]]
+}
+
+if [[ -e "$DEST" ]] && ! is_launcher "$DEST"; then
+    echo "$DEST exists and isn't a Lastre launcher; move it away and try again." >&2
+    exit 1
+fi
+
+if [[ $REMOVE == 1 ]]; then
+    if [[ -e "$DEST" ]]; then
+        "$LSREGISTER" -u "$DEST" 2>/dev/null || true
+        rm -rf "$DEST"
+        echo "Removed $DEST"
+    fi
+    exit 0
+fi
+
+if [[ -z "$APP" ]]; then
+    APP="$(brew --prefix 2>/dev/null || echo /opt/homebrew)/opt/lastre/Lastre.app"
+fi
+if [[ ! -x "$APP/Contents/MacOS/Lastre" ]]; then
+    echo "Lastre isn't installed at $APP" >&2
+    exit 1
+fi
+# Keep the path as given (the opt symlink, not where it points), only made absolute.
+APP="$(cd "$(dirname "$APP")" && pwd)/$(basename "$APP")"
+
+rm -rf "$DEST"
+mkdir -p "$DEST/Contents/MacOS" "$DEST/Contents/Resources"
+cp "$APP/Contents/Resources/AppIcon.icns" "$DEST/Contents/Resources/AppIcon.icns"
+
+cat > "$DEST/Contents/MacOS/launcher" <<SCRIPT
+#!/bin/sh
+exec /usr/bin/open "$APP"
+SCRIPT
+chmod +x "$DEST/Contents/MacOS/launcher"
+
+cat > "$DEST/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleExecutable</key><string>launcher</string>
+    <key>CFBundleIdentifier</key><string>${LAUNCHER_ID}</string>
+    <key>CFBundleName</key><string>Lastre</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
+    <key>LSMinimumSystemVersion</key><string>14.0</string>
+    <key>LSUIElement</key><true/>
+</dict>
+</plist>
+PLIST
+
+# Tell Launch Services and Spotlight about it now rather than at the next scan.
+"$LSREGISTER" -f "$DEST" 2>/dev/null || true
+echo "Created $DEST: it opens $APP"
+
+# The alias the README used to suggest breaks on `brew upgrade` and would show up twice in Spotlight.
+OLD_ALIAS=/Applications/Lastre.app
+if [[ -f "$OLD_ALIAS" ]] && file -b "$OLD_ALIAS" | grep -q "Alias"; then
+    echo "Remove the old alias, which stops working after an upgrade: rm $OLD_ALIAS"
+fi
