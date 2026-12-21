@@ -13,7 +13,7 @@ struct BatterySection: View {
             VStack(alignment: .leading, spacing: 8) {
                 if let health = store.health {
                     Button {
-                        withAnimation(.snappy) { store.send(.setExpanded(!store.isExpanded)) }
+                        withAnimation(.snappy) { _ = store.send(.setExpanded(!store.isExpanded)) }
                     } label: {
                         summary(status, health: health).contentShape(Rectangle())
                     }
