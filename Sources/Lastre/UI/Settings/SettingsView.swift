@@ -150,6 +150,7 @@ extension SectionID {
         case .power: "Power and temperatures"
         case .developer: "Development"
         case .claude: "Claude"
+        case .codex: "Codex"
         case .footer: "Quit"
         }
     }

@@ -10,10 +10,12 @@ public struct SubscriptionUsageClient: Sendable {
 extension SubscriptionUsageClient: DependencyKey {
     public static let liveValue: SubscriptionUsageClient = {
         let claude = ClaudeUsageReader()
+        let codex = CodexUsageReader()
         return SubscriptionUsageClient(fetch: { agent in
             await Task.detached {
                 switch agent {
                 case .claude: await claude.read()
+                case .codex: await codex.read()
                 }
             }.value
         })

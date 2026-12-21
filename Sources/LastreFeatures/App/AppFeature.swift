@@ -24,6 +24,7 @@ public struct AppFeature {
         public var power = PowerFeature.State()
         public var developer = DeveloperFeature.State()
         public var claudeUsage = SubscriptionUsageFeature.State(agent: .claude)
+        public var codexUsage = SubscriptionUsageFeature.State(agent: .codex)
 
         public init() {}
 
@@ -33,6 +34,7 @@ public struct AppFeature {
             guard settings.isVisible(section) else { return false }
             switch section {
             case .claude: return claudeUsage.isShown
+            case .codex: return codexUsage.isShown
             default: return true
             }
         }
@@ -57,6 +59,7 @@ public struct AppFeature {
         case power(PowerFeature.Action)
         case developer(DeveloperFeature.Action)
         case claudeUsage(SubscriptionUsageFeature.Action)
+        case codexUsage(SubscriptionUsageFeature.Action)
     }
 
     enum CancelID { case sampling }
@@ -83,6 +86,7 @@ public struct AppFeature {
         Scope(state: \.power, action: \.power) { PowerFeature() }
         Scope(state: \.developer, action: \.developer) { DeveloperFeature() }
         Scope(state: \.claudeUsage, action: \.claudeUsage) { SubscriptionUsageFeature() }
+        Scope(state: \.codexUsage, action: \.codexUsage) { SubscriptionUsageFeature() }
 
         Reduce { state, action in
             switch action {
@@ -92,7 +96,8 @@ public struct AppFeature {
                 return .merge(
                     sampling(state),
                     watchThermal(),
-                    visible(state, .claude, .send(.claudeUsage(.tick)))
+                    visible(state, .claude, .send(.claudeUsage(.tick))),
+                    visible(state, .codex, .send(.codexUsage(.tick)))
                 )
 
             case let .popoverVisibilityChanged(isOpen):
@@ -121,7 +126,8 @@ public struct AppFeature {
                     visible(state, .topApps, .send(.topApps(.tick))),
                     visible(state, .power, .send(.power(.tick))),
                     visible(state, .developer, .send(.developer(.tick))),
-                    visible(state, .claude, .send(.claudeUsage(.tick)))
+                    visible(state, .claude, .send(.claudeUsage(.tick))),
+                    visible(state, .codex, .send(.codexUsage(.tick)))
                 )
 
             case let .thermalChanged(level):
@@ -137,7 +143,7 @@ public struct AppFeature {
                 return state.isPopoverOpen ? sampling(state) : .none
 
             case .settings, .cpu, .gpu, .memory, .network, .wifi, .storage, .battery,
-                .topApps, .power, .developer, .claudeUsage:
+                .topApps, .power, .developer, .claudeUsage, .codexUsage:
                 return .none
             }
         }

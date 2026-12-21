@@ -64,6 +64,13 @@ struct PopoverView: View {
                 color: Color(red: 0.851, green: 0.467, blue: 0.341),
                 failureText: "Couldn't read usage from Claude Code"
             )
+        case .codex:
+            UsageSection(
+                store: store.scope(state: \.codexUsage, action: \.codexUsage),
+                title: "Codex",
+                color: .teal,
+                failureText: "Couldn't read usage from Codex"
+            )
         case .footer: FooterSection()
         }
     }
