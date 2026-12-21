@@ -3,6 +3,7 @@ import Foundation
 /// The agents whose subscription usage Lastre can read.
 public enum Agent: String, CaseIterable, Sendable, Equatable {
     case claude
+    case codex
 }
 
 /// Usage of an agent's subscription limits: one window per limit the plan has.

@@ -1,6 +1,6 @@
 /// The popover sections, in the order of docs/DESIGN.md ("Top to bottom order").
 public enum SectionID: String, CaseIterable, Identifiable, Sendable {
-    case header, claude, cpu, gpu, memory, network, wifi, storage, batteryThermal
+    case header, claude, codex, cpu, gpu, memory, network, wifi, storage, batteryThermal
     case power, developer, topApps, footer
 
     public var id: String { rawValue }

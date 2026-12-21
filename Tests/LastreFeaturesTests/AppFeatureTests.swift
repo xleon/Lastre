@@ -181,6 +181,43 @@ func makeDefaults() -> UserDefaults {
         await store.skipReceivedActions()
     }
 
+    @Test func codexIsHiddenWhenNotInstalledAndShowsOnceItHasWindows() async {
+        let store = makeStore(clock: TestClock())
+        store.dependencies.subscriptionUsage.fetch = { agent in
+            agent == .codex ? .failure(.notInstalled) : .failure(.noSubscription)
+        }
+        await store.send(.popoverVisibilityChanged(true)) { $0.isPopoverOpen = true }
+        await store.receive(\.tick)
+        await store.receive(\.codexUsage.tick)
+        await store.receive(\.codexUsage.fetched)
+        #expect(store.state.settings.isVisible(.codex))
+        #expect(!store.state.shows(.codex))
+        store.dependencies.date.now = Date(timeIntervalSince1970: 300)
+        store.dependencies.subscriptionUsage.fetch = { _ in
+            .success(SubscriptionUsage(windows: [.init(percent: 19, resetsAt: nil, durationMinutes: 43_200)]))
+        }
+        await store.send(.tick)
+        await store.receive(\.codexUsage.tick)
+        await store.receive(\.codexUsage.fetched)
+        #expect(store.state.shows(.codex))
+        await store.send(.popoverVisibilityChanged(false)) { $0.isPopoverOpen = false }
+        await store.skipReceivedActions()
+    }
+
+    @Test func codexIsNotReadWhileItsSectionIsOff() async {
+        let defaults = makeDefaults()
+        defaults.set([SectionID.codex.rawValue], forKey: "hiddenSections")
+        let store = makeStore(clock: TestClock(), defaults: defaults)
+        let fetched = LockIsolated<[Agent]>([])
+        store.dependencies.subscriptionUsage.fetch = { agent in
+            fetched.withValue { $0.append(agent) }
+            return .failure(.noSubscription)
+        }
+        await store.send(.appLaunched)
+        await store.skipReceivedActions()
+        #expect(fetched.value == [.claude])
+    }
+
     @Test func aSectionShowsOnlyWithItsSettingOnAndSomethingToShow() {
         let defaults = makeDefaults()
         var state = withDependencies { $0.defaultAppStorage = defaults } operation: { AppFeature.State() }

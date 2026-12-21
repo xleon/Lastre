@@ -53,6 +53,7 @@ Gray subtitle                                 └──────────�
 | DerivedData | `hammer` | brown `.brown` |
 | Worktrees | `arrow.triangle.branch` | mint `.mint` |
 | Claude | no logo; `sparkle` | Claude orange `#D97757` |
+| Codex | no logo; `terminal` | teal `.teal` |
 
 ### Top to bottom order
 
@@ -60,17 +61,18 @@ Sample copy below is in English, the base language; every string is localized (s
 
 1. **Header**: `Lastre` in `.title3.bold` with the symbol; below it, small and gray, `Apple M1 · 16 GB · up 3 d 4 h`. On the right, the thermal state pill (colored dot + text: Nominal, Fair, Serious or Critical) and the menu button (`line.3.horizontal`) with Settings, Activity Monitor and Quit.
 2. **Claude** (see below).
-3. **CPU**: metric row (value "32 %", subtitle "Load 4.25 · 7.75 · 7.17"). Collapsible (chevron on the right, like macgauge's Wi-Fi): when open, per-core bars (performance and efficiency in two groups, as in macpulse) and User/System bars.
-4. **GPU**: metric row ("16 %", "Device utilization").
-5. **Memory**: row ("69.2 / 96 GB", "Pressure · Normal", with "Normal" in green, "Warning" in yellow and "Critical" in red). Collapsible: stacked App, Wired and Compressed bar, plus Swap and Cached (as in macpulse).
-6. **Network**: row ("↓ 129 KB/s", subtitle "↑ 52 KB/s"). Chart with both series (download in solid cyan, upload in cyan at 50 %).
-7. **Wi-Fi**: compact one-line row ("Wi-Fi  −58 dBm / Good", chart and chevron). When open: SSID, channel, noise and transmit rate.
-8. **Storage**: title on the left and "608 GB free" in bold on the right; 8 pt orange progress bar with rounded corners; below, "1387 GB used" on the left and "1995 GB total" on the right, in gray.
-9. **Battery and temperature**, on one line: battery icon + "100 %" + "Plugged in" in gray on the left; thermometer + state on the right.
-10. **Power and temperatures** (collapsed by default, idea from macpulse): average and maximum for the chip and GPU, fans if any, System power (SMC) and watts for the components whose energy counters move; on an M1 without root, usually only the GPU. Whatever can't be read is not shown.
-11. **Development** (see below).
-12. **Top apps** (collapsed by default): a segmented picker (CPU | Memory) and the top 5 with icon, name and value on the right.
-13. **Footer**: "↗ Activity Monitor" on the left and "Quit" on the right, `.secondary`, borderless buttons.
+3. **Codex** (see below).
+4. **CPU**: metric row (value "32 %", subtitle "Load 4.25 · 7.75 · 7.17"). Collapsible (chevron on the right, like macgauge's Wi-Fi): when open, per-core bars (performance and efficiency in two groups, as in macpulse) and User/System bars.
+5. **GPU**: metric row ("16 %", "Device utilization").
+6. **Memory**: row ("69.2 / 96 GB", "Pressure · Normal", with "Normal" in green, "Warning" in yellow and "Critical" in red). Collapsible: stacked App, Wired and Compressed bar, plus Swap and Cached (as in macpulse).
+7. **Network**: row ("↓ 129 KB/s", subtitle "↑ 52 KB/s"). Chart with both series (download in solid cyan, upload in cyan at 50 %).
+8. **Wi-Fi**: compact one-line row ("Wi-Fi  −58 dBm / Good", chart and chevron). When open: SSID, channel, noise and transmit rate.
+9. **Storage**: title on the left and "608 GB free" in bold on the right; 8 pt orange progress bar with rounded corners; below, "1387 GB used" on the left and "1995 GB total" on the right, in gray.
+10. **Battery and temperature**, on one line: battery icon + "100 %" + "Plugged in" in gray on the left; thermometer + state on the right.
+11. **Power and temperatures** (collapsed by default, idea from macpulse): average and maximum for the chip and GPU, fans if any, System power (SMC) and watts for the components whose energy counters move; on an M1 without root, usually only the GPU. Whatever can't be read is not shown.
+12. **Development** (see below).
+13. **Top apps** (collapsed by default): a segmented picker (CPU | Memory) and the top 5 with icon, name and value on the right.
+14. **Footer**: "↗ Activity Monitor" on the left and "Quit" on the right, `.secondary`, borderless buttons.
 
 ### Development block
 
@@ -105,6 +107,10 @@ Session (5 h)    ████████░░░░  64 %   resets in 1 h 20 m
 Week             ███░░░░░░░░░  23 %   resets Mon 09:00
 ```
 6 pt bar in Claude color, turning yellow above 75 % and red above 90 %. Each window is named from its length (5 h → "Session (5 h)", 7 days → "Week", 30 days → "Month", otherwise "N d") and its reset reads "resets in …" under a day, day and time up to 7 days, and a short date beyond. The block is hidden when there is no subscription with limits (CLI missing, not signed in, API key or a plan without limits); if the read itself fails, it shows "No usage data" and a one-line reason.
+
+### Codex block
+
+Header "CODEX", same layout as Claude's, in teal `.teal`. The windows come from `codex app-server` (`account/rateLimits/read`) and depend on the plan: a paid ChatGPT plan has a 5 h and a weekly window, the free plan only a 30-day one; each is named and its reset shown from its length, as in the Claude block. The block is hidden unless Codex is signed in with a ChatGPT account that has windows (CLI missing, not signed in or an API key); if the read itself fails, it shows "No usage data" and "Couldn't read usage from Codex". Lastre reads no credentials: the CLI uses its own sign-in.
 
 ### Settings
 
