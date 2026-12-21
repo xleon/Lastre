@@ -1,6 +1,6 @@
 # Lastre
 
-A macOS menu bar app for developers: a system monitor, a cleaner for the dead weight that piles up while building apps, and your Claude subscription usage, all in one popover.
+A macOS menu bar app for developers: a system monitor, a cleaner for the dead weight that piles up while building apps, and your AI subscription usage (Claude and Codex), all in one popover.
 
 ![Lastre: the popover and its expanded sections](docs/images/overview.png)
 
