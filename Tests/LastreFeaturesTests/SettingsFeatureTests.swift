@@ -88,7 +88,7 @@ import Testing
     @Test func intervalAndSectionVisibilityArePersisted() async {
         let defaults = makeDefaults()
         let store = makeStore(defaults: defaults)
-        #expect(store.state.effectiveInterval == 1)
+        #expect(store.state.effectiveInterval == 2)
 
         await store.send(.sampleIntervalChanged(5)) { $0.$sampleInterval.withLock { $0 = 5 } }
         await store.send(.sampleIntervalChanged(3))  // not one of 1, 2, 5: ignored
@@ -105,9 +105,16 @@ import Testing
         }
     }
 
-    @Test func aCorruptStoredIntervalCountsAsOne() {
+    @Test func aCorruptStoredIntervalCountsAsTheDefault() {
         let defaults = makeDefaults()
         defaults.set(7, forKey: "sampleInterval")
+        let state = withDependencies { $0.defaultAppStorage = defaults } operation: { SettingsFeature.State() }
+        #expect(state.effectiveInterval == 2)
+    }
+
+    @Test func aStoredOneSecondIntervalIsKept() {
+        let defaults = makeDefaults()
+        defaults.set(1, forKey: "sampleInterval")
         let state = withDependencies { $0.defaultAppStorage = defaults } operation: { SettingsFeature.State() }
         #expect(state.effectiveInterval == 1)
     }

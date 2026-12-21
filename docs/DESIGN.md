@@ -118,7 +118,7 @@ A grouped form, about 420 pt wide: General (Open at login; when the app runs fro
 
 ## Behavior
 
-- Metrics are sampled every 1 s (configurable: 1, 2 or 5 s) only while the popover is open; while it is closed, only the CPU for the icon (every 2 s).
+- Metrics are sampled every 2 s (configurable: 1, 2 or 5 s) only while the popover is open; while it is closed, only the CPU for the icon (every 2 s).
 - Development block sizes are computed in the background: when the popover opens if the cache is older than 10 min, and with the refresh button. The cache is stored on disk (`~/Library/Caches/Lastre`).
 - Formats: `ByteCountFormatter` (decimal bytes, like Finder; the exception is memory, both the installed RAM in the header and the Memory section, which use `.countStyle = .memory` so a 16 GB Mac reads "16 GB" and not "17.18 GB", and "69.2 / 96 GB" adds up), numbers with the system's regional settings.
 - Animations: only expand/collapse (`.snappy`) and the number transition (`.contentTransition(.numericText())`).

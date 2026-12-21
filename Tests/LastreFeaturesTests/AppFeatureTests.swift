@@ -64,17 +64,17 @@ func makeDefaults() -> UserDefaults {
         #expect(scans.value == before + 1)
     }
 
-    @Test func ticksImmediatelyAndEverySecondWhileOpen() async {
+    @Test func ticksImmediatelyAndEveryIntervalWhileOpen() async {
         let clock = TestClock()
         let store = makeStore(clock: clock)
         await store.send(.appLaunched)
         await store.send(.popoverVisibilityChanged(true)) { $0.isPopoverOpen = true }
         await store.receive(\.tick)
         await store.receive(\.gpu.tick)
-        await clock.advance(by: .seconds(1))
+        await clock.advance(by: .seconds(2))
         await store.receive(\.tick)
         await store.receive(\.memory.tick)
-        await clock.advance(by: .seconds(1))
+        await clock.advance(by: .seconds(2))
         await store.receive(\.tick)
         await store.send(.popoverVisibilityChanged(false)) { $0.isPopoverOpen = false }
         await store.skipReceivedActions()
