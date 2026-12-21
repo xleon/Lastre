@@ -28,7 +28,7 @@ jobs:
           echo "sha256=$sha256" >> "$GITHUB_OUTPUT"
 
       - name: Check out the tap
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           repository: xleon/homebrew-tap
           token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
