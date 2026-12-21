@@ -13,6 +13,10 @@ permissions:
 jobs:
   release:
     runs-on: macos-latest
+    # The oldest Xcode Lastre supports (README, formula): newer compilers accept code older ones
+    # reject, and Homebrew builds with whatever Xcode the user has.
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.0.app/Contents/Developer
     steps:
       - uses: actions/checkout@v5
 

@@ -1,6 +1,5 @@
-# Builds and tests on every pull request and push to main, on the runner's default Xcode, which is
-# usually older than the one used for development: Homebrew builds Lastre from source with whatever
-# Xcode the user has, so the app must also compile there.
+# Builds and tests on every pull request and push to main with the oldest supported Xcode: Homebrew
+# builds Lastre from source with whatever Xcode the user has, so the app must also compile there.
 name: CI
 
 on:
@@ -15,6 +14,10 @@ concurrency:
 jobs:
   build:
     runs-on: macos-latest
+    # The oldest Xcode Lastre supports (README, formula): newer compilers accept code older ones
+    # reject, and Homebrew builds with whatever Xcode the user has.
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.0.app/Contents/Developer
     steps:
       - uses: actions/checkout@v5
 
