@@ -52,7 +52,10 @@ import Testing
     }
 
     @Test func onAppearPicksUpAnExternalLanguageChange() async {
-        let store = makeStore { $0.language.current = { .de } }
+        let store = makeStore {
+            $0.language.current = { .de }
+            $0.loginItem.status = { .disabled }
+        }
         await store.send(.onAppear) { $0.language = .de }
         #expect(store.state.launchLanguage == .system)
         #expect(store.state.needsRestart)
