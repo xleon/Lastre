@@ -16,6 +16,17 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: Read the Xcode version
+        id: toolchain
+        run: echo "xcode=$(xcodebuild -version | awk 'NR == 1 { print $2 }')" >> "$GITHUB_OUTPUT"
+
+      # The build cache CI saves on main; tags can read it. Restore only: a release never writes it.
+      - name: Restore the SwiftPM build
+        uses: actions/cache/restore@v6
+        with:
+          path: .build
+          key: swiftpm-${{ runner.os }}-xcode-${{ steps.toolchain.outputs.xcode }}-${{ hashFiles('Package.resolved') }}
+
       - name: Build the app as Homebrew does
         run: scripts/bundle.sh --version "${GITHUB_REF_NAME#v}"
 

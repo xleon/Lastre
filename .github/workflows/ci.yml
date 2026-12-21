@@ -19,7 +19,18 @@ jobs:
       - uses: actions/checkout@v5
 
       - name: Show the toolchain
-        run: xcodebuild -version && swift --version
+        id: toolchain
+        run: |
+          xcodebuild -version && swift --version
+          echo "xcode=$(xcodebuild -version | awk 'NR == 1 { print $2 }')" >> "$GITHUB_OUTPUT"
+
+      # The dependencies (swift-syntax for the macros above all) are most of the build time. The key
+      # changes only with them or with Xcode; our own targets rebuild incrementally on top.
+      - name: Cache the SwiftPM build
+        uses: actions/cache@v6
+        with:
+          path: .build
+          key: swiftpm-${{ runner.os }}-xcode-${{ steps.toolchain.outputs.xcode }}-${{ hashFiles('Package.resolved') }}
 
       - name: Test
         run: swift test
