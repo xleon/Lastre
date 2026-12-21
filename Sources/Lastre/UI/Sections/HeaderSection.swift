@@ -42,10 +42,10 @@ struct HeaderSection: View {
             }
             pinButton
             Menu {
-                Button("Settings") { AppActions.openSettings(openSettings) }
-                Button("Activity Monitor") { AppActions.openActivityMonitor() }
+                Button { AppActions.openSettings(openSettings) } label: { Text("Settings", bundle: .module) }
+                Button { AppActions.openActivityMonitor() } label: { Text("Activity Monitor", bundle: .module) }
                 Divider()
-                Button("Quit") { AppActions.quit() }
+                Button { AppActions.quit() } label: { Text("Quit", bundle: .module) }
             } label: {
                 Image(systemName: "line.3.horizontal")
             }
@@ -80,7 +80,7 @@ struct HeaderSection: View {
         let memory = ByteCountFormatter.string(fromByteCount: Int64(info.physicalMemory), countStyle: .memory)
         let elapsed = max(0, now.timeIntervalSince(info.bootDate))
         let uptime = Self.uptimeFormatter.string(from: max(elapsed, 60)) ?? ""
-        let upText = String(localized: "up \(uptime)")
+        let upText = String(localized: "up \(uptime)", bundle: .module)
         return [info.chipName, memory, upText].joined(separator: " · ")
     }
 }
