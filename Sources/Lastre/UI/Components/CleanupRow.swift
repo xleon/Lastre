@@ -78,11 +78,18 @@ struct CleanupRow: View {
                 Text("Deleting \(progress.done) of \(progress.total)…", bundle: .lastre)
                     .monospacedDigit()
             }
-        } else if let freed = store.lastFreed {
+        } else if store.hasDeletionNotice {
+            // Also when nothing was freed: a deletion that only failed or skipped must still say so.
             HStack(spacing: 6) {
-                Text("Freed \(Self.bytes(freed))", bundle: .lastre).foregroundStyle(.readableGreen)
+                if let freed = store.lastFreed {
+                    Text("Freed \(Self.bytes(freed))", bundle: .lastre).foregroundStyle(.readableGreen)
+                }
                 if store.lastFailedCount > 0 {
                     Text("Failed: \(store.lastFailedCount)", bundle: .lastre)
+                }
+                if store.lastSkippedCount > 0 {
+                    Text("Skipped: \(store.lastSkippedCount)", bundle: .lastre)
+                        .help(Text("In use or changed since it was calculated", bundle: .lastre))
                 }
             }
         } else if store.isScanning {
