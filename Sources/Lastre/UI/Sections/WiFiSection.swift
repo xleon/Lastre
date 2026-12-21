@@ -35,8 +35,9 @@ struct WiFiSection: View {
             status
             Spacer(minLength: 0)
             if store.snapshot?.isAssociated == true {
+                // The chart gives up width before the status text wraps.
                 SparklineChart(primary: store.history.values, tint: .green, yDomain: 0...100)
-                    .frame(width: 120, height: 28)
+                    .frame(minWidth: 40, maxWidth: 120, minHeight: 28, maxHeight: 28)
             }
             Image(systemName: "chevron.right")
                 .font(.caption.weight(.semibold))
@@ -60,6 +61,8 @@ struct WiFiSection: View {
                     Text(Self.quality(SignalQuality(rssi: snapshot.rssi)), bundle: .module)
                         .foregroundStyle(.secondary)
                 }
+                .lineLimit(1)
+                .fixedSize()
             }
         }
     }

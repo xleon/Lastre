@@ -40,7 +40,6 @@ struct HeaderSection: View {
             }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
-            .focusEffectDisabled()
             .fixedSize()
         }
     }

@@ -33,6 +33,8 @@ struct PopoverView: View {
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
         }
         .scrollBounceBehavior(.basedOnSize)
+        // The popover opens with focus on its first control; without this, macOS rings it.
+        .focusEffectDisabled()
         .frame(width: Self.width, height: min(contentHeight, maxHeight))
         .background(.ultraThinMaterial)
         .background { PopoverVisibility { store.send(.popoverVisibilityChanged($0)) } }

@@ -34,13 +34,17 @@ struct MetricRow<Chart: View, Detail: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Button {
-                withAnimation(.snappy) { isExpanded?.wrappedValue.toggle() }
-            } label: {
-                summary.contentShape(Rectangle())
+            if let isExpanded {
+                Button {
+                    withAnimation(.snappy) { isExpanded.wrappedValue.toggle() }
+                } label: {
+                    summary.contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            } else {
+                // Not a disabled button: a disabled one dims the whole row.
+                summary
             }
-            .buttonStyle(.plain)
-            .disabled(isExpanded == nil)
 
             if isExpanded?.wrappedValue == true {
                 detail
