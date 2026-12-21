@@ -33,6 +33,7 @@ func makeDefaults() -> UserDefaults {
             $0.memory.read = { nil }
             $0.storage.read = { nil }
             $0.battery.read = { nil }
+            $0.battery.health = { nil }
             $0.cleanup.scannerIDs = { [] }
             $0.cleanup.loadCache = { [:] }
             $0.subscriptionUsage.fetch = { _ in .failure(.noSubscription) }
@@ -228,6 +229,34 @@ func makeDefaults() -> UserDefaults {
         defaults.set([SectionID.claude.rawValue], forKey: "hiddenSections")
         let hidden = withDependencies { $0.defaultAppStorage = defaults } operation: { AppFeature.State() }
         #expect(!hidden.shows(.claude))
+    }
+
+    @Test func theBatterySectionShowsOnlyWithAnInternalBattery() {
+        var state = withDependencies { $0.defaultAppStorage = makeDefaults() } operation: { AppFeature.State() }
+        #expect(!state.shows(.battery))
+        state.battery.status = BatteryStatus(level: 0.8, state: .onBattery)
+        #expect(state.shows(.battery))
+    }
+
+    @Test func aStoredBatteryThermalSettingStillHidesTheBattery() {
+        let defaults = makeDefaults()
+        defaults.set(["batteryThermal"], forKey: "hiddenSections")
+        var state = withDependencies { $0.defaultAppStorage = defaults } operation: { AppFeature.State() }
+        state.battery.status = BatteryStatus(level: 0.8, state: .onBattery)
+        #expect(!state.shows(.battery))
+    }
+
+    @Test func theBatteryIsReadAtLaunchUnlessHidden() async {
+        let status = BatteryStatus(level: 0.8, state: .onBattery)
+        for (hiddenSections, isRead) in [([String](), true), (["batteryThermal"], false)] {
+            let defaults = makeDefaults()
+            defaults.set(hiddenSections, forKey: "hiddenSections")
+            let store = makeStore(clock: TestClock(), defaults: defaults)
+            store.dependencies.battery.read = { status }
+            await store.send(.appLaunched)
+            await store.skipReceivedActions()
+            #expect((store.state.battery.status != nil) == isRead)
+        }
     }
 
     @Test func aHiddenSectionGetsNoTickButTheCPUAlwaysDoes() async {

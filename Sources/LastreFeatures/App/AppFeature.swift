@@ -29,12 +29,13 @@ public struct AppFeature {
         public init() {}
 
         /// Whether the popover draws the section: its setting is on and it has something to show.
-        /// Only the subscription sections can be empty; the rest always have content.
+        /// Only the subscription sections and the battery (on a Mac without one) can be empty.
         public func shows(_ section: SectionID) -> Bool {
             guard settings.isVisible(section) else { return false }
             switch section {
             case .claude: return claudeUsage.isShown
             case .codex: return codexUsage.isShown
+            case .battery: return battery.status != nil
             default: return true
             }
         }
@@ -91,11 +92,12 @@ public struct AppFeature {
         Reduce { state, action in
             switch action {
             case .appLaunched:
-                // The first read of the subscription sections happens now, not when the popover opens,
-                // so a section doesn't pop in while the user looks at it.
+                // The first read of the subscription and battery sections happens now, not when the popover
+                // opens, so a section doesn't pop in while the user looks at it.
                 return .merge(
                     sampling(state),
                     watchThermal(),
+                    visible(state, .battery, .send(.battery(.tick))),
                     visible(state, .claude, .send(.claudeUsage(.tick))),
                     visible(state, .codex, .send(.codexUsage(.tick)))
                 )
@@ -122,7 +124,7 @@ public struct AppFeature {
                     visible(state, .network, .send(.network(.tick))),
                     visible(state, .wifi, .send(.wifi(.tick))),
                     visible(state, .storage, .send(.storage(.tick))),
-                    visible(state, .batteryThermal, .send(.battery(.tick))),
+                    visible(state, .battery, .send(.battery(.tick))),
                     visible(state, .topApps, .send(.topApps(.tick))),
                     visible(state, .power, .send(.power(.tick))),
                     visible(state, .developer, .send(.developer(.tick))),

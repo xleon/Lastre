@@ -3,31 +3,98 @@ import LastreCore
 import LastreFeatures
 import SwiftUI
 
-/// Battery on the left (hidden without an internal battery), thermal state on the right.
-struct BatteryThermalSection: View {
-    let store: StoreOf<BatteryFeature>
-    let thermal: ThermalLevel
+/// Battery level and state, with the health (maximum capacity, condition, cycles) in a collapsible detail.
+/// Not drawn without an internal battery.
+struct BatterySection: View {
+    @Bindable var store: StoreOf<BatteryFeature>
 
     var body: some View {
-        HStack(spacing: 6) {
-            if let status = store.status {
-                Image(systemName: status.symbolName)
-                    .font(.system(size: 16))
-                    .foregroundStyle(status.isLow ? .red : .readableGreen)
-                Text(status.level, format: .percent.precision(.fractionLength(0)))
-                    .font(.headline)
-                    .monospacedDigit()
-                Text(stateTitle(status.state), bundle: .module)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+        if let status = store.status {
+            VStack(alignment: .leading, spacing: 8) {
+                if let health = store.health {
+                    Button {
+                        withAnimation(.snappy) { store.send(.setExpanded(!store.isExpanded)) }
+                    } label: {
+                        summary(status, health: health).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+
+                    if store.isExpanded {
+                        detail(health).transition(.opacity)
+                    }
+                } else {
+                    summary(status, health: nil)
+                }
             }
-            Spacer(minLength: 8)
-            Image(systemName: "thermometer.medium")
-                .font(.system(size: 16))
-                .foregroundStyle(thermal.color)
-            Text(thermal.title, bundle: .module)
-                .font(.subheadline)
         }
+    }
+
+    private func summary(_ status: BatteryStatus, health: BatteryHealth?) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: status.symbolName)
+                .font(.system(size: 16))
+                .foregroundStyle(status.isLow ? .red : .readableGreen)
+            Text(status.level, format: .percent.precision(.fractionLength(0)))
+                .font(.headline)
+                .monospacedDigit()
+            Text(stateTitle(status.state), bundle: .module)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 8)
+            if let health {
+                if let capacity = health.maximumCapacity {
+                    Text("Health \(percent(capacity))", bundle: .module)
+                        .font(.subheadline)
+                        .monospacedDigit()
+                        .foregroundStyle(health.condition == .serviceRecommended ? Color.readableOrange : .secondary)
+                }
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .rotationEffect(.degrees(store.isExpanded ? 90 : 0))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func detail(_ health: BatteryHealth) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let condition = health.condition {
+                row("Condition") {
+                    switch condition {
+                    case .normal:
+                        Text("Battery normal", bundle: .module)
+                    case .serviceRecommended:
+                        Text("Service recommended", bundle: .module).foregroundStyle(Color.readableOrange)
+                    }
+                }
+            }
+            if let capacity = health.maximumCapacity {
+                row("Maximum capacity") { Text(percent(capacity)) }
+            }
+            if let count = health.cycleCount {
+                row("Cycle count") {
+                    if let design = health.designCycleCount {
+                        Text("\(count) of \(design)", bundle: .module)
+                    } else {
+                        Text(count, format: .number)
+                    }
+                }
+            }
+        }
+        .font(.caption)
+    }
+
+    private func row<Value: View>(_ title: LocalizedStringKey, @ViewBuilder value: () -> Value) -> some View {
+        HStack {
+            Text(title, bundle: .module).foregroundStyle(.secondary)
+            Spacer(minLength: 8)
+            value().monospacedDigit()
+        }
+    }
+
+    private func percent(_ value: Int) -> String {
+        (Double(value) / 100).formatted(.percent.precision(.fractionLength(0)))
     }
 
     private func stateTitle(_ state: BatteryState) -> LocalizedStringKey {

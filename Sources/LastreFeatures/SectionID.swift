@@ -1,6 +1,8 @@
 /// The popover sections, in the order of docs/DESIGN.md ("Top to bottom order").
 public enum SectionID: String, CaseIterable, Identifiable, Sendable {
-    case header, claude, codex, cpu, gpu, memory, network, wifi, storage, batteryThermal
+    case header, claude, codex, cpu, gpu, memory, network, wifi, storage
+    /// Stored as "batteryThermal" in `hiddenSections` since before the thermal state left the row.
+    case battery = "batteryThermal"
     case power, developer, topApps, footer
 
     public var id: String { rawValue }

@@ -94,8 +94,7 @@ struct PopoverView: View {
         case .network: NetworkSection(store: store.scope(state: \.network, action: \.network))
         case .wifi: WiFiSection(store: store.scope(state: \.wifi, action: \.wifi))
         case .storage: StorageSection(store: store.scope(state: \.storage, action: \.storage))
-        case .batteryThermal:
-            BatteryThermalSection(store: store.scope(state: \.battery, action: \.battery), thermal: store.thermal)
+        case .battery: BatterySection(store: store.scope(state: \.battery, action: \.battery))
         case .topApps: TopAppsSection(store: store.scope(state: \.topApps, action: \.topApps))
         case .power: PowerSection(store: store.scope(state: \.power, action: \.power))
         case .developer: DeveloperSection(store: store.scope(state: \.developer, action: \.developer))

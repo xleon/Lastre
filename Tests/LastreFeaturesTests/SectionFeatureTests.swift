@@ -149,14 +149,84 @@ import Testing
 
     // MARK: Battery
 
-    @Test func batterySampledStoresTheStatus() async {
+    @Test func batterySampledStoresTheStatusAndReadsTheHealth() async {
         let status = BatteryStatus(level: 0.8, state: .onBattery)
+        let health = BatteryHealth(cycleCount: 194, designCycleCount: 1000, maximumCapacity: 79, condition: .serviceRecommended)
+        let now = Date(timeIntervalSince1970: 1000)
         let store = TestStore(initialState: BatteryFeature.State()) {
             BatteryFeature()
         } withDependencies: {
             $0.battery.read = { status }
+            $0.battery.health = { health }
+            $0.date.now = now
         }
         await store.send(.tick)
-        await store.receive(\.sampled) { $0.status = status }
+        await store.receive(\.sampled) {
+            $0.status = status
+            $0.healthReadAt = now
+        }
+        await store.receive(\.healthRead) { $0.health = health }
+    }
+
+    @Test func batteryHealthIsReadAgainOnlyAfterAnHour() async {
+        let status = BatteryStatus(level: 0.8, state: .onBattery)
+        let health = BatteryHealth(cycleCount: 1)
+        let start = Date(timeIntervalSince1970: 1000)
+        let counter = LockIsolated(0)
+        let clock = LockIsolated(start)
+        let store = TestStore(initialState: BatteryFeature.State()) {
+            BatteryFeature()
+        } withDependencies: {
+            $0.battery.read = { status }
+            $0.battery.health = {
+                counter.withValue { $0 += 1 }
+                return health
+            }
+            $0.date = DateGenerator { clock.value }
+        }
+        await store.send(.tick)
+        await store.receive(\.sampled) {
+            $0.status = status
+            $0.healthReadAt = start
+        }
+        await store.receive(\.healthRead) { $0.health = health }
+
+        clock.setValue(start.addingTimeInterval(3599))
+        await store.send(.tick)
+        await store.receive(\.sampled)
+        #expect(counter.value == 1)
+
+        let later = start.addingTimeInterval(3600)
+        clock.setValue(later)
+        await store.send(.tick)
+        await store.receive(\.sampled) { $0.healthReadAt = later }
+        await store.receive(\.healthRead)
+        #expect(counter.value == 2)
+    }
+
+    @Test func batteryWithoutAStatusDoesNotReadTheHealth() async {
+        let store = TestStore(initialState: BatteryFeature.State()) {
+            BatteryFeature()
+        } withDependencies: {
+            $0.battery.read = { nil }
+            $0.date.now = Date(timeIntervalSince1970: 1000)
+        }
+        await store.send(.tick)
+        await store.receive(\.sampled)
+    }
+
+    @Test func aFailedHealthReadKeepsThePreviousHealth() async {
+        let health = BatteryHealth(cycleCount: 194)
+        var state = BatteryFeature.State()
+        state.health = health
+        let store = TestStore(initialState: state) { BatteryFeature() }
+        await store.send(.healthRead(nil))
+        #expect(store.state.health == health)
+    }
+
+    @Test func batteryExpandsAndCollapses() async {
+        let store = TestStore(initialState: BatteryFeature.State()) { BatteryFeature() }
+        await store.send(.setExpanded(true)) { $0.isExpanded = true }
+        await store.send(.setExpanded(false)) { $0.isExpanded = false }
     }
 }
