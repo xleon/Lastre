@@ -87,7 +87,7 @@ Three collapsible rows with the same format:
 - Expanded: list grouped by category. Category header: name, total and a "Clean" button (or "Clean selected"). Each item: checkbox, name, gray detail (runtime, path, branch…) and size aligned right. Safe categories come checked; risky ones unchecked, with gray text explaining the cost (for example "The next build will be a full one").
 - Locked items (booted simulator, worktree with changes, Xcode open): no checkbox, a padlock and the reason in gray.
 
-**Delete confirmation**: always a `.confirmationDialog` (or `NSAlert`) titled "Delete N items (X GB)?", the list of what gets deleted (up to 8 names and "and N more") and the buttons "Delete" (`.destructive` role) and "Cancel". While deleting, the row shows progress; when done, a short inline notice: "Freed 4.1 GB".
+**Delete confirmation**: always a card over the popover content (dimmed behind it) titled "Delete N items (X GB)?", the list of what gets deleted (up to 8 names and "and N more") and the buttons "Cancel" (Esc; a click outside the card also cancels) and "Delete" (`.destructive` role, red). Never a `.confirmationDialog` or `NSAlert`: they open another window, and the menu popover closes as soon as it loses focus, taking the dialog with it before "Delete" gets the click. While deleting, the row shows progress; when done, a short inline notice: "Freed 4.1 GB".
 
 Categories, from `~/kDrive/System/Tools/dev-disk-cleanup/dev-disk-cleanup.sh` (read it: it is the source of truth for paths and commands):
 - **Simulators**: data of reinstalled apps ✓, logs ✓, SwiftUI preview simulators ✓, simulators without a runtime ✓, erasing the content of large ones ✗, old runtimes ✗.
