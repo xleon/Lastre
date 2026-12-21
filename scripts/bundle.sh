@@ -34,6 +34,12 @@ cp "$BIN/Lastre" "$APP/Contents/MacOS/Lastre"
 iconutil -c icns Assets/AppIcon.iconset -o "$APP/Contents/Resources/AppIcon.icns"
 # SwiftPM resources are looked up through Bundle.module, which fatalErrors if this bundle is missing.
 cp -R "$BIN/Lastre_Lastre.bundle" "$APP/Contents/Resources/"
+# Only some toolchains' SwiftPM compiles the string catalog (others copy the .xcstrings as is), and the
+# app can only read the compiled .lproj tables, so compile it into the resource bundle here.
+RESOURCES="$APP/Contents/Resources/Lastre_Lastre.bundle/Contents/Resources"
+mkdir -p "$RESOURCES"
+xcrun xcstringstool compile Sources/Lastre/Resources/Localizable.xcstrings --output-directory "$RESOURCES"
+rm -f "$RESOURCES/Localizable.xcstrings"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
