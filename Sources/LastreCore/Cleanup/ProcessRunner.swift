@@ -50,11 +50,11 @@ public struct ProcessRunner: CommandRunning {
         process.standardInput = FileHandle.nullDevice
 
         let control = Control(process)
-        // Draining and the timeout run on dispatch queues, not on the cooperative pool: blocking reads
-        // there (or a busy pool) would delay the timeout or starve other tasks.
+        // Draining and the timeout stay off the cooperative pool: blocking reads there (or a busy pool)
+        // would delay the timeout or starve other tasks.
         async let outData = Self.readToEnd(stdout.fileHandleForReading)
         async let errData = Self.readToEnd(stderr.fileHandleForReading)
-        let timer = DispatchSource.makeTimerSource(queue: Self.queue)
+        let timer = DispatchSource.makeTimerSource(queue: Self.timerQueue)
         timer.schedule(deadline: .now() + .nanoseconds(Int(clamping: timeout.components.seconds * 1_000_000_000
             + timeout.components.attoseconds / 1_000_000_000)))
         timer.setEventHandler { control.stop(timedOut: true) }
@@ -96,18 +96,23 @@ public struct ProcessRunner: CommandRunning {
         )
     }
 
-    /// Where pipes are drained and timers fire; concurrent, so a blocked read never holds up a timer.
-    private static let queue = DispatchQueue(label: "lastre.process-runner", attributes: .concurrent)
+    /// Where timeouts and the follow-up SIGKILL fire. Serial, and never given blocking work.
+    private static let timerQueue = DispatchQueue(label: "lastre.process-runner.timer")
 
+    /// Drains a pipe on a thread of its own. Not on a concurrent dispatch queue: those get only about one
+    /// worker per core, so with many processes running at once, reads blocked on long-lived children
+    /// would hold up the reads of others.
     private static func readToEnd(_ handle: FileHandle) async -> Data {
         await withCheckedContinuation { continuation in
-            queue.async { continuation.resume(returning: (try? handle.readToEnd()) ?? Data()) }
+            let thread = Thread { continuation.resume(returning: (try? handle.readToEnd()) ?? Data()) }
+            thread.name = "lastre.process-runner.read"
+            thread.start()
         }
     }
 
     /// Serializes launch against stop so a cancellation can't race the process starting.
     private final class Control: @unchecked Sendable {
-        struct State { var cancelled = false; var timedOut = false }
+        struct State { var launched = false; var cancelled = false; var timedOut = false }
 
         private let lock = NSLock()
         private let process: Process
@@ -121,18 +126,21 @@ public struct ProcessRunner: CommandRunning {
             try lock.withLock {
                 if _state.cancelled || _state.timedOut { throw CancellationError() }
                 try process.run()
+                _state.launched = true
             }
         }
 
         func stop(timedOut: Bool) {
             let pid: Int32? = lock.withLock {
+                // A process that already exited finished in time, however late its waiter wakes up.
+                if _state.launched && !process.isRunning { return nil }
                 if timedOut { _state.timedOut = true } else { _state.cancelled = true }
                 guard process.isRunning else { return nil }
                 process.terminate()
                 return process.processIdentifier
             }
             guard let pid else { return }
-            ProcessRunner.queue.asyncAfter(deadline: .now() + 2) {
+            ProcessRunner.timerQueue.asyncAfter(deadline: .now() + 2) {
                 if kill(pid, 0) == 0 { kill(pid, SIGKILL) }
             }
         }

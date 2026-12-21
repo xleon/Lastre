@@ -38,6 +38,30 @@ import Testing
         #expect(clock.now - start < .seconds(3))
     }
 
+    /// Many children blocked at once (as when the scanners run git in parallel) must not hold up the
+    /// output or the timeout of another one: on a machine with few cores they used to.
+    @Test func manyLongRunningProcessesDontDelayOthers() async throws {
+        let runner = runner
+        let blockers = Task {
+            await withTaskGroup(of: Void.self) { group in
+                for _ in 0..<64 {
+                    group.addTask { _ = try? await runner.run(URL(filePath: "/bin/sleep"), ["2"], timeout: .seconds(10)) }
+                }
+            }
+        }
+        try await Task.sleep(for: .milliseconds(300))
+
+        let result = try await runner.run(URL(filePath: "/bin/echo"), ["hello"], timeout: .seconds(1))
+        #expect(result.stdout == "hello\n")
+        let clock = ContinuousClock()
+        let start = clock.now
+        await #expect(throws: CommandError.timedOut) {
+            _ = try await runner.run(URL(filePath: "/bin/sleep"), ["5"], timeout: .milliseconds(200))
+        }
+        #expect(clock.now - start < .seconds(1))
+        await blockers.value
+    }
+
     @Test func missingExecutableFailsToLaunch() async {
         await #expect(throws: CommandError.self) {
             _ = try await runner.run(URL(filePath: "/nonexistent/tool"), [], timeout: .seconds(5))
