@@ -2,7 +2,7 @@
 
 macOS menu bar app (SwiftUI): system monitor, cleanup of simulators, DerivedData and worktrees, and Claude subscription usage.
 
-- **Read `docs/DESIGN.md` before touching the UI.** It is the spec: platform, structure, section order, colors, typography, copy and behavior. The images in `docs/reference/` are the visual reference (`macgauge.png` is the main one).
+- **Read `docs/DESIGN.md` before touching the UI.** It is the spec: platform, structure, section order, colors, typography, copy and behavior.
 - Tasks live in nudo (`nudo ls --json` from this folder). Each one says which data to read and where from; the look comes from `docs/DESIGN.md`.
 - Cleanup paths and commands: `~/kDrive/System/Tools/dev-disk-cleanup/dev-disk-cleanup.sh` is the source of truth. Read it, don't modify it.
 - Build: `swift build`; packaged app: `scripts/bundle.sh` → `build/Lastre.app`.

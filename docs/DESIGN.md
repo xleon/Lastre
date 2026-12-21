@@ -2,10 +2,6 @@
 
 macOS menu bar app: system monitor plus cleanup of development "dead weight" (simulators, DerivedData, worktrees) and Claude subscription usage.
 
-Visual references in `docs/reference/`:
-- `macgauge.png`: **the main style reference** (glass popover, rows with a chart on the right).
-- `macpulse-1.png`, `macpulse-2.png`: frames from another app; only specific ideas are taken from it (per-core bars, stacked memory, top apps, header). Its dark, dense style is **not** the goal.
-
 ## Platform and structure
 
 - macOS 14+, Swift 6, SwiftUI, Swift Charts, The Composable Architecture (TCA).
@@ -24,7 +20,7 @@ Symbol `waveform.path.ecg` + CPU % in monospaced digits (`32%`), always as wide 
 - Background `.ultraThinMaterial` (glass, follows the system light or dark mode). In light mode a white layer at 65 % goes over the glass, so a dark desktop or window behind it doesn't turn the popover gray and the text keeps its contrast. System corner radius.
 - 16 pt side margins. Sections are separated by a low-opacity `Divider`, with no cards or boxes.
 
-### Anatomy of a metric row (as in macgauge.png)
+### Anatomy of a metric row
 
 ```
 [colored icon] Title                          ┌──────────────┐
@@ -64,14 +60,14 @@ Sample copy below is in English, the base language; every string is localized (s
 1. **Header**: `Lastre` in `.title3.bold` with the symbol; below it, small and gray, `Apple M1 · 16 GB · up 3 d 4 h`. On the right, the thermal state pill (colored dot + text: Nominal, Fair, Serious or Critical), the pin button (`pin`; `pin.fill` in the accent color while pinned) and the menu button (`line.3.horizontal`) with Settings, Activity Monitor and Quit. Pinning moves the content into a floating panel at the popover's position: borderless, rounded corners, above other windows and on every Space, and it doesn't close on outside clicks. It is dragged by the header (title, subtitle and thermal pill; the pin and menu buttons keep their clicks), from the first click. Its height follows the content as in the popover, up to the bottom of the screen it is on. The menu bar icon still opens the usual popover. The panel remembers its position and, if it was pinned at quit, opens again at launch. Unpin with the same button.
 2. **Claude** (see below).
 3. **Codex** (see below).
-4. **CPU**: metric row (value "32 %", subtitle "Load 4.25 · 7.75 · 7.17"). Collapsible (chevron on the right, like macgauge's Wi-Fi): when open, per-core bars (performance and efficiency in two groups, as in macpulse) and User/System bars.
+4. **CPU**: metric row (value "32 %", subtitle "Load 4.25 · 7.75 · 7.17"). Collapsible (chevron on the right): when open, per-core bars (performance and efficiency in two groups) and User/System bars.
 5. **GPU**: metric row ("16 %", "Device utilization").
-6. **Memory**: row ("69.2 / 96 GB", "Pressure · Normal", with "Normal" in green, "Warning" in yellow and "Critical" in red). Collapsible: stacked App, Wired and Compressed bar, plus Swap and Cached (as in macpulse).
+6. **Memory**: row ("69.2 / 96 GB", "Pressure · Normal", with "Normal" in green, "Warning" in yellow and "Critical" in red). Collapsible: stacked App, Wired and Compressed bar, plus Swap and Cached.
 7. **Network**: row ("↓ 129 KB/s", subtitle "↑ 52 KB/s"). Chart with both series (download in solid cyan, upload in cyan at 50 %).
 8. **Wi-Fi**: compact one-line row ("Wi-Fi  −58 dBm / Good", chart and chevron). When open: SSID, channel, noise and transmit rate.
 9. **Storage**: title on the left and "608 GB free" in bold on the right; 8 pt orange progress bar with rounded corners; below, "1387 GB used" on the left and "1995 GB total" on the right, in gray.
 10. **Battery** (hidden on a Mac without an internal battery): battery icon + "100 %" + "Plugged in" in gray on the left; "Health 79 %" (the maximum capacity as macOS reports it, orange when macOS recommends service) and a chevron on the right. Collapsible: Condition ("Normal" or "Service recommended", in orange), Maximum capacity and Cycle count ("194 of 1000"), only the rows that have data. Capacity and condition come from `system_profiler SPPowerDataType -json`, cycles from the `AppleSmartBattery` registry entry. The thermal state shows only in the header pill and the menu bar icon.
-11. **Power and temperatures** (collapsed by default, idea from macpulse): average and maximum for the chip and GPU, fans if any, System power (SMC) and watts for the components whose energy counters move; on an M1 without root, usually only the GPU. Whatever can't be read is not shown.
+11. **Power and temperatures** (collapsed by default): average and maximum for the chip and GPU, fans if any, System power (SMC) and watts for the components whose energy counters move; on an M1 without root, usually only the GPU. Whatever can't be read is not shown.
 12. **Development** (see below).
 13. **Top apps** (collapsed by default): a segmented picker (CPU | Memory) and the top 5 with icon, name and value on the right.
 14. **Footer**: "↗ Activity Monitor" on the left and "Quit" on the right, `.secondary`, borderless buttons.
