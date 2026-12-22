@@ -116,8 +116,8 @@ import Testing
         let store = TestStore(initialState: NetworkFeature.State()) {
             NetworkFeature()
         } withDependencies: {
-            $0.network.sample = { sampleIndex.withValue { defer { $0 += 1 }; return samples[$0] } }
-            $0.network.processTraffic = { readIndex.withValue { defer { $0 += 1 }; return reads[$0] } }
+            $0.network.sample = { sampleIndex.withValue { index in defer { index += 1 }; return samples[index] } }
+            $0.network.processTraffic = { readIndex.withValue { index in defer { index += 1 }; return reads[index] } }
         }
         await store.send(.tick)
         await store.receive(\.sampled) { $0.baseline = samples[0] }
