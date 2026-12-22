@@ -8,14 +8,17 @@ import SwiftUI
 /// and after growing to the maximum height it can stay that tall when the content shrinks, leaving
 /// the content centered with a gap above it. This sets the frame itself whenever the content's
 /// height changes: the top edge where the system put it when the popover opened, the height of
-/// the content. While the content is pinned, it hands the window to `PinnedPanel`, which closes it
-/// and brings the pinned panel forward instead.
+/// the content. It also reports how much room there is from that edge down to the bottom of the
+/// screen, which limits the content's height. While the content is pinned, it hands the window to
+/// `PinnedPanel`, which closes it and brings the pinned panel forward instead.
 struct MenuWindowAnchor: NSViewRepresentable {
     let height: CGFloat
+    let onAvailableHeight: (CGFloat) -> Void
 
     func makeNSView(context: Context) -> AnchorView { AnchorView() }
 
     func updateNSView(_ view: AnchorView, context: Context) {
+        view.onAvailableHeight = onAvailableHeight
         view.height = height
     }
 
@@ -25,6 +28,8 @@ struct MenuWindowAnchor: NSViewRepresentable {
             didSet { if abs(height - oldValue) > 0.5 { scheduleFit() } }
         }
 
+        var onAvailableHeight: (CGFloat) -> Void = { _ in }
+        private var availableHeight: CGFloat?
         private var top: CGFloat?
         private var observer: NSObjectProtocol?
         private var keyObserver: NSObjectProtocol?
@@ -80,10 +85,19 @@ struct MenuWindowAnchor: NSViewRepresentable {
             guard let window, window.isVisible, height > 0 else { return }
             let top = self.top ?? window.frame.maxY
             self.top = top
+            reportAvailableHeight(below: top, in: window)
             let frame = NSRect(x: window.frame.minX, y: top - height, width: window.frame.width, height: height)
             guard abs(frame.maxY - window.frame.maxY) > 0.5 || abs(frame.height - window.frame.height) > 0.5
             else { return }
             window.setFrame(frame, display: true)
+        }
+
+        private func reportAvailableHeight(below top: CGFloat, in window: NSWindow) {
+            guard let area = (window.screen ?? NSScreen.main)?.visibleFrame else { return }
+            let available = max(top - area.minY - PinnedPanel.screenMargin, 100)
+            guard abs(available - (availableHeight ?? 0)) > 0.5 else { return }
+            availableHeight = available
+            onAvailableHeight(available)
         }
     }
 }

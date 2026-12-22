@@ -28,7 +28,7 @@ final class PinnedPanel {
     /// The menu popover's window, which `MenuWindowAnchor` registers. Kept transparent while pinned,
     /// so the menu bar icon can bring the panel forward without the popover flashing first.
     @ObservationIgnored private weak var menuWindow: NSWindow?
-    private static let screenMargin: CGFloat = 8
+    static let screenMargin: CGFloat = 8
     @ObservationIgnored private var store: StoreOf<AppFeature> { LastreApp.store }
 
     private init() {}

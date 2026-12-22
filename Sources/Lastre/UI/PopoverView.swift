@@ -5,19 +5,21 @@ import SwiftUI
 
 struct PopoverView: View {
     static let width: CGFloat = 360
-    static let maxScreenFraction: CGFloat = 0.85
 
     let store: StoreOf<AppFeature>
     var surface: PopoverSurface = .menu
-    /// In the pinned panel, the room below the panel's top edge; the menu uses the screen's height.
+    /// In the pinned panel, the room below the panel's top edge; the menu measures its own.
     var availableHeight: CGFloat?
+    /// The room below the menu bar popover's top edge, on the screen where it opened.
+    @State private var menuAvailableHeight: CGFloat?
     @State private var contentHeight: CGFloat = 400
     @State private var headerHeight: CGFloat = 0
     @State private var footerHeight: CGFloat = 0
     @Environment(\.colorScheme) private var colorScheme
 
     private var maxHeight: CGFloat {
-        availableHeight ?? (NSScreen.main?.visibleFrame.height ?? 800) * Self.maxScreenFraction
+        availableHeight ?? menuAvailableHeight
+            ?? (NSScreen.main?.visibleFrame.height ?? 800) - PinnedPanel.screenMargin
     }
 
     private var visibleSections: [SectionID] {
@@ -69,7 +71,11 @@ struct PopoverView: View {
         .background { if colorScheme == .light { Color.white.opacity(0.65) } }
         .background(.ultraThinMaterial)
         .background { PopoverVisibility { PinnedPanel.shared.visibilityChanged(surface, $0) } }
-        .background { if surface == .menu { MenuWindowAnchor(height: min(totalHeight, maxHeight)) } }
+        .background {
+            if surface == .menu {
+                MenuWindowAnchor(height: min(totalHeight, maxHeight)) { menuAvailableHeight = $0 }
+            }
+        }
         .onAppear { PinnedPanel.shared.visibilityChanged(surface, true) }
         .onDisappear { PinnedPanel.shared.visibilityChanged(surface, false) }
     }
