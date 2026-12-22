@@ -11,6 +11,8 @@ A macOS menu bar app for developers: a system monitor, a cleaner for the dead we
 - **Claude**: usage of the current 5-hour session and of the week, with when each one resets. Needs Claude Code installed and signed in with a Claude subscription: Lastre runs `claude -p /usage` while the popover is open and never reads your credentials.
 - **Codex**: the rate limits of your ChatGPT plan (5-hour and weekly on paid plans, 30 days on the free one), with when each one resets. Needs the Codex CLI installed and signed in with ChatGPT: Lastre asks `codex app-server` for them, reads no credentials and spends no quota. Hidden with an API key or without the CLI.
 
+Every section can be hidden: choose which ones show in Settings.
+
 ## Requirements
 
 - macOS 14 Sonoma or later.
@@ -34,8 +36,6 @@ open "$(brew --prefix)/opt/lastre/Lastre.app"    # or just open it once
 ```
 
 The first time it runs, Lastre adds `~/Applications/Lastre.app`, a small launcher that opens it through its stable `opt` path, so Spotlight and Launchpad find it and it keeps working after upgrades. Turn it off in Settings ("Show in Spotlight and Launchpad"), or make it by hand with `lastre-launcher`. Don't use a Finder alias instead: it records the versioned folder that `brew upgrade` deletes, and older macOS versions show it in Spotlight as a document. If you made one before, remove it with `rm /Applications/Lastre.app`.
-
-Use `brew services` rather than "Open at login" in Settings: the app's own login item would point at the versioned folder that `brew upgrade` deletes, so in a Homebrew install that setting is disabled.
 
 ## Update
 
@@ -69,7 +69,12 @@ To try another language, pass it through `run.sh`: `scripts/run.sh -AppleLanguag
 
 ## Settings
 
-On first launch Lastre asks for the folder where you keep your git repositories (used by the worktree cleanup); you can change it later in Settings, along with the sampling interval, which sections show and "Open at login". With ad hoc signing, "Open at login" may need re-enabling after a rebuild.
+Open it with the gear button at the top of the popover:
+
+- **Sections**: show or hide each one, so the popover only has what you use.
+- **General**: the language, the CPU percentage in the menu bar and, in a Homebrew install, the launcher for Spotlight and Launchpad.
+- **Sampling interval**: 1, 2 or 5 seconds.
+- **Repositories folder**: where you keep your git repositories, used to clean build folders and worktrees. Lastre asks for it on first launch.
 
 ## Wi-Fi network name
 

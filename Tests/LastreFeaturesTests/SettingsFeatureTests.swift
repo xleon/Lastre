@@ -55,7 +55,6 @@ import Testing
     @Test func onAppearPicksUpAnExternalLanguageChange() async {
         let store = makeStore {
             $0.language.current = { .de }
-            $0.loginItem.status = { .disabled }
         }
         await store.send(.onAppear) { $0.language = .de }
         #expect(store.state.launchLanguage == .system)
@@ -162,54 +161,6 @@ import Testing
         defaults.set(1, forKey: "sampleInterval")
         let state = withDependencies { $0.defaultAppStorage = defaults } operation: { SettingsFeature.State() }
         #expect(state.effectiveInterval == 1)
-    }
-
-    private struct LoginError: LocalizedError {
-        var errorDescription: String? { "boom" }
-    }
-
-    @Test func theLoginToggleRegistersAndShowsItsError() async {
-        let registered = LockIsolated(false)
-        let fail = LockIsolated(false)
-        let store = makeStore { $0.loginItem = LoginItemClient(
-            status: { registered.value ? .enabled : .disabled },
-            register: {
-                if fail.value { throw LoginError() }
-                registered.setValue(true)
-            },
-            unregister: { registered.setValue(false) },
-            openSystemSettings: {}
-        ) }
-
-        await store.send(.openAtLoginToggled(true)) { $0.loginItem = .enabled }
-        await store.send(.openAtLoginToggled(false)) { $0.loginItem = .disabled }
-
-        fail.setValue(true)
-        await store.send(.openAtLoginToggled(true)) { $0.loginItemError = "boom" }
-        await store.send(.onAppear) { $0.loginItemError = nil }
-    }
-
-    @Test func requiresApprovalOffersTheLoginItemsPane() async {
-        let opened = LockIsolated(false)
-        let store = makeStore { $0.loginItem = LoginItemClient(
-            status: { .requiresApproval },
-            register: {},
-            unregister: {},
-            openSystemSettings: { opened.setValue(true) }
-        ) }
-        await store.send(.onAppear) { $0.loginItem = .requiresApproval }
-        await store.send(.openLoginItemsTapped)
-        #expect(opened.value)
-    }
-
-    @Test func homebrewInstallReportsThatBrewServicesManagesLogin() async {
-        let store = makeStore { $0.loginItem = LoginItemClient(
-            status: { .managedByHomebrew },
-            register: {},
-            unregister: {},
-            openSystemSettings: {}
-        ) }
-        await store.send(.onAppear) { $0.loginItem = .managedByHomebrew }
     }
 
     // MARK: Spotlight launcher

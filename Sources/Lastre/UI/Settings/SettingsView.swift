@@ -10,7 +10,7 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section {
-                openAtLogin
+                general
             } header: {
                 Text("General", bundle: .lastre)
             }
@@ -71,31 +71,7 @@ struct SettingsView: View {
     }
 
     @ViewBuilder
-    private var openAtLogin: some View {
-        Toggle(isOn: Binding(
-            get: { store.loginItem == .enabled || store.loginItem == .requiresApproval },
-            set: { store.send(.openAtLoginToggled($0)) }
-        )) {
-            Text("Open at login", bundle: .lastre)
-        }
-        .disabled(store.loginItem == .unavailable || store.loginItem == .managedByHomebrew)
-
-        if store.loginItem == .unavailable {
-            note(Text("Only available in the packaged app.", bundle: .lastre))
-        }
-        if store.loginItem == .managedByHomebrew {
-            note(Text("Installed with Homebrew: run `brew services start lastre` to open Lastre at login.", bundle: .lastre))
-        }
-        if store.loginItem == .requiresApproval {
-            note(Text("Allow Lastre in System Settings.", bundle: .lastre))
-            Button { store.send(.openLoginItemsTapped) } label: {
-                Text("Open Login Items", bundle: .lastre)
-            }
-        }
-        if let error = store.loginItemError {
-            note(Text(verbatim: error))
-        }
-
+    private var general: some View {
         if store.spotlightLauncherAvailable {
             Toggle(isOn: Binding(
                 get: { store.showsInSpotlight },
