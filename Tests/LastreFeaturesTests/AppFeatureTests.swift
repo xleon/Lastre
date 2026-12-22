@@ -32,6 +32,7 @@ func makeDefaults() -> UserDefaults {
             $0.location.status = { .notDetermined }
             $0.memory.read = { nil }
             $0.storage.read = { nil }
+            $0.disk.sample = { DiskSample(disks: [:], uptimeNanos: 0) }
             $0.battery.read = { nil }
             $0.battery.health = { nil }
             $0.cleanup.scannerIDs = { [] }
