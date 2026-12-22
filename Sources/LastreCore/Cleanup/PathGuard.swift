@@ -69,6 +69,42 @@ public struct PathGuard: Sendable {
             guard Self.isInside(path, of: projects, strictly: true), path != repo else {
                 throw Violation.outsideAllowlist(path.path)
             }
+        case let .removeBuildFolder(repo, path):
+            try validate(buildFolder: path, of: repo)
+        }
+    }
+
+    /// A build folder of a repository inside the repositories folder: a known name next to its
+    /// ecosystem's file, and nothing that is, or could be, someone's checkout.
+    private func validate(buildFolder url: URL, of repo: URL) throws {
+        guard let folder = reposFolder(), ReposFolderValidator.validate(folder, home: home) == nil else {
+            throw Violation.reposFolderUnavailable
+        }
+        let repo = Self.resolve(repo)
+        let path = Self.resolve(url)
+        guard Self.isInside(repo, of: Self.resolve(folder), strictly: true) else {
+            throw Violation.outsideAllowlist(repo.path)
+        }
+        guard Self.isInside(path, of: repo, strictly: true) else {
+            throw Violation.outsideAllowlist(path.path)
+        }
+        var isDirectory: ObjCBool = false
+        let git = repo.appending(path: ".git").path
+        guard FileManager.default.fileExists(atPath: git, isDirectory: &isDirectory), isDirectory.boolValue,
+              (try? FileManager.default.destinationOfSymbolicLink(atPath: url.path)) == nil,
+              BuildFolderKind.kind(of: path) != nil,
+              !BuildFolderKind.holdsCheckout(path)
+        else { throw Violation.notAllowed(path.path) }
+
+        let components = path.pathComponents.dropFirst(repo.pathComponents.count)
+        guard !components.contains(".git") else { throw Violation.notAllowed(path.path) }
+        // A `.git` in between means another repository or a worktree.
+        var between = repo
+        for component in components.dropLast() {
+            between.append(path: component)
+            guard !FileManager.default.fileExists(atPath: between.appending(path: ".git").path) else {
+                throw Violation.notAllowed(path.path)
+            }
         }
     }
 

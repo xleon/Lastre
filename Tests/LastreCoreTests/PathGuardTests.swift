@@ -163,4 +163,67 @@ import Testing
             #expect(throws: PathGuard.Violation.reposFolderUnavailable) { try guardian.validate(action) }
         }
     }
+
+    @Test func buildFoldersOnlyInRepositoriesOfTheReposFolder() throws {
+        let sandbox = try Sandbox()
+        defer { sandbox.cleanup() }
+        let fileManager = FileManager.default
+        let folder = sandbox.home.appending(path: "Projects")
+        let repo = folder.appending(path: "repo")
+        func make(_ path: String, in parent: URL = repo) throws -> URL {
+            let url = parent.appending(path: path)
+            try fileManager.createDirectory(at: url, withIntermediateDirectories: true)
+            return url
+        }
+        func manifest(_ path: String, in parent: URL = repo) throws {
+            try Data().write(to: parent.appending(path: path))
+        }
+        _ = try make(".git")
+        try manifest("Cargo.toml")
+        let target = try make("target")
+        let guardian = PathGuard(home: sandbox.home, reposFolder: { folder })
+        try guardian.validate(.removeBuildFolder(repo: repo, path: target))
+
+        func rejects(_ path: URL, of repository: URL = repo, sourceLocation: SourceLocation = #_sourceLocation) {
+            #expect(throws: PathGuard.Violation.self, sourceLocation: sourceLocation) {
+                try guardian.validate(.removeBuildFolder(repo: repository, path: path))
+            }
+        }
+        for unset in [PathGuard(home: sandbox.home), PathGuard(home: sandbox.home, reposFolder: { sandbox.home })] {
+            #expect(throws: PathGuard.Violation.reposFolderUnavailable) {
+                try unset.validate(.removeBuildFolder(repo: repo, path: target))
+            }
+        }
+        rejects(repo)
+        rejects(repo.appending(path: "target/../../repo"))
+        rejects(sandbox.outside.appending(path: "target"), of: sandbox.outside)
+        // A symlink to the outside, and one to another build folder.
+        try manifest("Cargo.toml", in: sandbox.outside)
+        let outsideTarget = try make("target", in: sandbox.outside)
+        let linked = try make("linked")
+        try manifest("Cargo.toml", in: linked)
+        try fileManager.createSymbolicLink(at: linked.appending(path: "target"), withDestinationURL: outsideTarget)
+        rejects(linked.appending(path: "target"))
+        try fileManager.removeItem(at: linked.appending(path: "target"))
+        try fileManager.createSymbolicLink(at: linked.appending(path: "target"), withDestinationURL: target)
+        rejects(linked.appending(path: "target"))
+        // Name not on the list, and no manifest next to it.
+        rejects(try make("dist"))
+        rejects(try make("node_modules"))
+        // Inside `.git`.
+        try manifest("Cargo.toml", in: try make(".git/modules"))
+        rejects(try make(".git/modules/target"))
+        // A nested repository or worktree, around the folder or checked out inside it.
+        let nested = try make("nested")
+        try manifest("Cargo.toml", in: nested)
+        let nestedTarget = try make("target", in: nested)
+        try guardian.validate(.removeBuildFolder(repo: repo, path: nestedTarget))
+        try manifest(".git", in: nested)
+        rejects(nestedTarget)
+        try manifest("pubspec.yaml")
+        let build = try make("build")
+        let web = try make("web", in: build)
+        try manifest(".git", in: web)
+        rejects(build)
+    }
 }
