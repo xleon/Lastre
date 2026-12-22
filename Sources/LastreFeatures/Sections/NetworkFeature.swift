@@ -7,8 +7,9 @@ import LastreCore
 public struct NetworkFeature {
     @ObservableState
     public struct State: Equatable {
-        /// `nil` until the first delta is available.
+        /// `nil` until the first delta is available, or if the system doesn't count received bytes.
         public internal(set) var down: Double?
+        /// `nil` until the first delta is available.
         public internal(set) var up: Double?
         public internal(set) var downHistory = History<Double>()
         public internal(set) var upHistory = History<Double>()
@@ -52,7 +53,7 @@ public struct NetworkFeature {
                 }
                 state.down = rate.down
                 state.up = rate.up
-                state.downHistory.append(rate.down)
+                if let down = rate.down { state.downHistory.append(down) }
                 state.upHistory.append(rate.up)
                 return .none
             }

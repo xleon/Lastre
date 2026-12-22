@@ -190,7 +190,7 @@ struct CleanupRow: View {
     // MARK: Formatting
 
     static func bytes(_ value: Int64) -> String {
-        ByteCountFormatter.string(fromByteCount: value, countStyle: .file)
+        ByteText.file(value)
     }
 
     static func name(_ name: CleanupName) -> String {

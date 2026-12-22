@@ -1,4 +1,5 @@
 import ComposableArchitecture
+import LastreCore
 import LastreFeatures
 import SwiftUI
 
@@ -24,7 +25,7 @@ struct NetworkSection: View {
     // Verbatim: arrows, dash and "/s" are the same in every language, and the catalog's symbol
     // generation rejects keys made only of those characters.
     private var down: Text {
-        guard let rate = store.down else { return Text(verbatim: "—") }
+        guard let rate = store.down else { return Text(verbatim: store.up == nil ? "—" : "↓ —") }
         return Text(verbatim: "↓ \(Self.format(rate))/s")
     }
 
@@ -34,6 +35,6 @@ struct NetworkSection: View {
     }
 
     private static func format(_ bytesPerSecond: Double) -> String {
-        ByteCountFormatter.string(fromByteCount: Int64(bytesPerSecond), countStyle: .file)
+        ByteText.file(Int64(bytesPerSecond))
     }
 }

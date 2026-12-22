@@ -66,7 +66,7 @@ Sample copy below is in English, the base language; every string is localized (s
 4. **CPU**: metric row (value "32 %", subtitle "Load 4.25 · 7.75 · 7.17"). Collapsible (chevron on the right): when open, per-core bars (performance and efficiency in two groups) and User/System bars.
 5. **GPU**: metric row ("16 %", "Device utilization").
 6. **Memory**: row ("69.2 / 96 GB", "Pressure · Normal", with "Normal" in green, "Warning" in yellow and "Critical" in red). Collapsible: stacked App, Wired and Compressed bar, plus Swap and Cached.
-7. **Network**: row ("↓ 129 KB/s", subtitle "↑ 52 KB/s"). Chart with both series (download in solid cyan, upload in cyan at 50 %).
+7. **Network**: row ("↓ 129 KB/s", subtitle "↑ 52 KB/s"). Chart with both series (download in solid cyan, upload in cyan at 50 %). "↓ —" when the system doesn't count the received bytes (at least 1 MB sent since boot and less than 1/500 of it received).
 8. **Wi-Fi**: compact one-line row ("Wi-Fi  −58 dBm / Good", chart and chevron). When open: SSID, channel, noise and transmit rate. The icon is red when Wi-Fi is off or not connected; the status text ("Off", "Not connected") says the same, so color is never the only cue.
 9. **Storage**: title on the left and "608 GB free" in bold on the right; 8 pt orange progress bar with rounded corners; below, "1387 GB used" on the left and "1995 GB total" on the right, in gray.
 10. **Battery** (hidden on a Mac without an internal battery): battery icon + "100 %" + "Plugged in" in gray on the left; "Health 79 %" (the maximum capacity as macOS reports it, orange when macOS recommends service) and a chevron on the right. Collapsible: Condition ("Normal" or "Service recommended", in orange), Maximum capacity and Cycle count ("194 of 1000"), only the rows that have data. Capacity and condition come from `system_profiler SPPowerDataType -json`, cycles from the `AppleSmartBattery` registry entry. The thermal state shows only in the header pill and the menu bar icon.
@@ -172,7 +172,7 @@ A grouped form, about 420 pt wide: General (Open at login; Language, "System lan
 - Metrics are sampled every 2 s (configurable: 1, 2 or 5 s) only while the popover is open; while it is closed, nothing, or only the CPU for the icon (every 5 s) if Settings shows the percentage.
 - Battery health is read at launch and then at most once an hour while the popover is open.
 - Development block sizes are computed in the background: when the popover opens if the cache is older than 10 min, and with the refresh button. One category is computed at a time, so the calculation doesn't take several cores; the rest show "Calculating…" until their turn. The cache is stored on disk (`~/Library/Caches/Lastre`).
-- Formats: `ByteCountFormatter` (decimal bytes, like Finder; the exception is memory, both the installed RAM in the header and the Memory section, which use `.countStyle = .memory` so a 16 GB Mac reads "16 GB" and not "17.18 GB", and "69.2 / 96 GB" adds up), numbers with the system's regional settings.
+- Formats: `ByteCountFormatter` (zero in digits, "0 KB"; decimal bytes, like Finder; the exception is memory, both the installed RAM in the header and the Memory section, which use `.countStyle = .memory` so a 16 GB Mac reads "16 GB" and not "17.18 GB", and "69.2 / 96 GB" adds up), numbers with the system's regional settings.
 - Animations: only expand/collapse (`.snappy`) and the number transition (`.contentTransition(.numericText())`).
 
 ## Copy

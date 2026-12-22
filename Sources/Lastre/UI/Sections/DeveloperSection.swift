@@ -69,6 +69,6 @@ struct DeveloperSection: View {
     }
 
     private static func bytes(_ value: Int64) -> String {
-        ByteCountFormatter.string(fromByteCount: value, countStyle: .file)
+        ByteText.file(value)
     }
 }
