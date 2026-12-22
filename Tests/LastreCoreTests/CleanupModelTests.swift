@@ -50,4 +50,10 @@ import Testing
         let data = try JSONEncoder().encode(item)
         #expect(try JSONDecoder().decode(CleanupItem.self, from: data) == item)
     }
+
+    @Test func emulatorRunningSurvivesACodableRoundTrip() throws {
+        let item = Self.item("1", 10, lock: .emulatorRunning)
+        let data = try JSONEncoder().encode(item)
+        #expect(try JSONDecoder().decode(CleanupItem.self, from: data) == item)
+    }
 }

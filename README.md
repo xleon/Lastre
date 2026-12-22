@@ -7,7 +7,7 @@ A macOS menu bar app for developers: a system monitor, a cleaner for the dead we
 ## What it shows
 
 - **System**: CPU (with per-core bars), GPU, memory pressure, network, Wi-Fi signal, storage, battery, thermal state, top apps by CPU and memory, and power and temperatures where they can be read.
-- **Development cleanup**: iOS simulators, Xcode DerivedData and caches, package manager caches (uv, npm, Homebrew, Pub, Bun, Cargo), build folders, and git worktrees, with how much space each one takes and how much can be freed safely. Nothing is deleted without a confirmation dialog, and booted simulators and worktrees with uncommitted changes are never touched.
+- **Development cleanup**: iOS simulators, Xcode DerivedData and caches, Android emulator, SDK and Gradle files, package manager caches (uv, npm, Homebrew, Pub, Bun, Cargo), build folders, and git worktrees, with how much space each one takes and how much can be freed safely. Nothing is deleted without a confirmation dialog, and booted simulators and worktrees with uncommitted changes are never touched.
 - **Claude**: usage of the current 5-hour session and of the week, with when each one resets. Needs Claude Code installed and signed in with a Claude subscription: Lastre runs `claude -p /usage` while the popover is open and never reads your credentials.
 - **Codex**: the rate limits of your ChatGPT plan (5-hour and weekly on paid plans, 30 days on the free one), with when each one resets. Needs the Codex CLI installed and signed in with ChatGPT: Lastre asks `codex app-server` for them, reads no credentials and spends no quota. Hidden with an API key or without the CLI.
 

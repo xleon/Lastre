@@ -16,4 +16,6 @@ public enum LockReason: Codable, Sendable, Hashable {
     /// A worktree can only be removed from inside the repositories folder of Settings, and it is
     /// unset, missing or unusable.
     case reposFolderUnavailable
+    /// The Android emulator of this AVD is running, or that can't be ruled out.
+    case emulatorRunning
 }
