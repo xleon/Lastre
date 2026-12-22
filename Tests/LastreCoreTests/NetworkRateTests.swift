@@ -53,6 +53,13 @@ import Testing
         #expect(rate.up == 1000)
     }
 
+    /// A counter seen frozen at the bytes of the interface's first moments (aristocratos/btop#1850).
+    @Test func receivedCounterFrozenAboveZeroHasNoDownload() throws {
+        let rate = try #require(NetworkRate.compute(
+            previous: [iface("en0", 271_360, 224_531_456)], current: [iface("en0", 271_360, 224_796_672)], elapsed: 2))
+        #expect(rate.down == nil)
+    }
+
     @Test func zeroReceivedWithLittleSentIsZero() throws {
         let rate = try #require(NetworkRate.compute(
             previous: [iface("en0", 0, 0)], current: [iface("en0", 0, 2000)], elapsed: 2))
@@ -61,7 +68,7 @@ import Testing
 
     @Test func idleInterfaceThatHasReceivedIsZero() throws {
         let rate = try #require(NetworkRate.compute(
-            previous: [iface("en0", 10, 5_000_000)], current: [iface("en0", 10, 5_000_000)], elapsed: 2))
+            previous: [iface("en0", 3_000_000, 5_000_000)], current: [iface("en0", 3_000_000, 5_000_000)], elapsed: 2))
         #expect(rate.down == 0)
     }
 
