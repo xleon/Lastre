@@ -30,6 +30,7 @@ import Testing
         } withDependencies: {
             $0.processes.snapshot = { snapshots.withValue { $0.removeFirst() } }
             $0.processes.timebase = { Timebase(numer: 1, denom: 1) }
+            $0.processes.coreCount = { 2 }
             $0.processes.identity = { AppIdentity(name: "App \($0)", bundlePath: nil) }
         }
 
@@ -43,12 +44,12 @@ import Testing
             $0.previous = Self.snapshot(time: 2_000, ticks: 500, denied: 3)
             $0.denied = 3
             $0.cpuTop = [
-                .init(id: 1, name: "App 1", bundlePath: nil, cpu: 0.5, memory: 100),
+                .init(id: 1, name: "App 1", bundlePath: nil, cpu: 0.25, memory: 100),
                 .init(id: 2, name: "App 2", bundlePath: nil, cpu: 0, memory: 300),
             ]
             $0.memoryTop = [
                 .init(id: 2, name: "App 2", bundlePath: nil, cpu: 0, memory: 300),
-                .init(id: 1, name: "App 1", bundlePath: nil, cpu: 0.5, memory: 100),
+                .init(id: 1, name: "App 1", bundlePath: nil, cpu: 0.25, memory: 100),
             ]
         }
     }

@@ -114,6 +114,13 @@ struct SettingsView: View {
             }
         }
 
+        Toggle(isOn: Binding(
+            get: { store.showsMenuBarPercent },
+            set: { store.send(.showMenuBarPercentToggled($0)) }
+        )) {
+            Text("Show CPU percentage in the menu bar", bundle: .lastre)
+        }
+
         Picker(selection: Binding(
             get: { store.language },
             set: { store.send(.languageChanged($0)) }

@@ -20,6 +20,7 @@ public struct SettingsFeature {
         @Shared(.sampleInterval) public var sampleInterval: Int
         @Shared(.hiddenSections) public var hiddenSections: [String]
         @Shared(.showsInSpotlight) public var showsInSpotlight: Bool
+        @Shared(.showsMenuBarPercent) public var showsMenuBarPercent: Bool
 
         public internal(set) var loginItem: LoginItemStatus = .disabled
         public internal(set) var loginItemError: String?
@@ -55,6 +56,7 @@ public struct SettingsFeature {
         case openLoginItemsTapped
         case showInSpotlightToggled(Bool)
         case languageChanged(AppLanguage)
+        case showMenuBarPercentToggled(Bool)
         case sampleIntervalChanged(Int)
         case sectionVisibilityChanged(SectionID, isVisible: Bool)
         case chooseReposFolderTapped
@@ -117,6 +119,10 @@ public struct SettingsFeature {
             case let .languageChanged(lang):
                 language.set(lang)
                 state.language = lang
+                return .none
+
+            case let .showMenuBarPercentToggled(isOn):
+                state.$showsMenuBarPercent.withLock { $0 = isOn }
                 return .none
 
             case let .sampleIntervalChanged(seconds):

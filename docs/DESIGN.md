@@ -4,7 +4,7 @@ macOS menu bar app: system monitor plus cleanup of development "dead weight" (si
 
 ## Platform and structure
 
-- macOS 14+, Swift 6, SwiftUI, Swift Charts, The Composable Architecture (TCA).
+- macOS 14+, Swift 6, SwiftUI, The Composable Architecture (TCA).
 - Swift Package (no `.xcodeproj`): executable target `Lastre` plus the `LastreFeatures` and `LastreCore` library targets. `scripts/bundle.sh` builds in release and packages `Lastre.app` with an `Info.plist` that sets `LSUIElement = true` (no Dock icon). No sandbox.
 - Targets: `Lastre` (SwiftUI views, resources and the app entry point), `LastreFeatures` (TCA reducers and dependency clients, no views, with `LastreFeaturesTests`) and `LastreCore` (readers, scanners, value types and the Claude usage reader (`claude -p /usage`); no SwiftUI, TCA or Observation, with `LastreCoreTests`). The views only read `StoreOf<...>` and send actions.
 - **One file per section** in `Sources/Lastre/UI/Sections/` and shared components in `UI/Components/` (`MetricRow`, `SparklineChart`, `CleanupRow`, `SectionHeader`). `PopoverView` stacks the sections in the order below and is not touched when implementing a section, so tasks can run in parallel without conflicts.
@@ -12,7 +12,7 @@ macOS menu bar app: system monitor plus cleanup of development "dead weight" (si
 
 ## Menu bar icon
 
-Symbol `waveform.path.ecg` + CPU % in monospaced digits (`32%`), always as wide as `100%` (shorter values are padded with figure spaces): the popover opens centered under the item, so an item that changed width would slide it sideways. If the thermal state is Serious or Critical, the symbol turns orange or red.
+Symbol `waveform.path.ecg` + CPU % in monospaced digits (`32%`), always as wide as `100%` (shorter values are padded with figure spaces): the popover opens centered under the item, so an item that changed width would slide it sideways. If the thermal state is Serious or Critical, the symbol turns orange or red. Settings can hide the percentage, which leaves only the symbol.
 
 ## Popover
 
@@ -69,7 +69,7 @@ Sample copy below is in English, the base language; every string is localized (s
 10. **Battery** (hidden on a Mac without an internal battery): battery icon + "100 %" + "Plugged in" in gray on the left; "Health 79 %" (the maximum capacity as macOS reports it, orange when macOS recommends service) and a chevron on the right. Collapsible: Condition ("Normal" or "Service recommended", in orange), Maximum capacity and Cycle count ("194 of 1000"), only the rows that have data. Capacity and condition come from `system_profiler SPPowerDataType -json`, cycles from the `AppleSmartBattery` registry entry. The thermal state shows only in the header pill and the menu bar icon.
 11. **Power and temperatures** (collapsed by default): average and maximum for the chip and GPU, fans if any, System power (SMC) and watts for the components whose energy counters move; on an M1 without root, usually only the GPU. Whatever can't be read is not shown.
 12. **Development** (see below).
-13. **Top apps** (collapsed by default): a segmented picker (CPU | Memory) and the top 5 with icon, name and value on the right.
+13. **Top apps** (collapsed by default): a segmented picker (CPU | Memory) and the top 5 with icon, name and value on the right. CPU is a share of the whole CPU (0–100 %, all cores), the same scale as the CPU section.
 14. **Footer**: "↗ Activity Monitor" on the left and "Quit" on the right, `.secondary`, borderless buttons.
 
 ### Development block
@@ -112,11 +112,11 @@ Header "CODEX", same layout as Claude's, in teal `.teal`. The windows come from 
 
 ### Settings
 
-A grouped form, about 420 pt wide: General (Open at login; Language, "System language" or one of the eight languages, each by its own name; when the app runs from the Homebrew formula's keg, the toggle is disabled with a note pointing to `brew services start lastre`, because its own login item would point at the versioned Cellar path that `brew upgrade` removes; in that install only, below it, "Show in Spotlight and Launchpad", on by default, with a note: it keeps `~/Applications/Lastre.app`, a launcher that opens the stable `opt` path, which the app makes at launch when it is missing, since the formula can't write outside Homebrew's prefix; switched off, the launcher is removed and not made again; another app at that path is never touched, and the note says so), Sampling interval (1, 2 or 5 s), Repositories folder and Sections (one toggle per section; the header and footer can't be hidden). At the very end, the app version in small grey text ("Lastre 0.1.0"; "Lastre (development build)" when there is no bundle). On first launch, if no repositories folder is set, Lastre asks for it once with a folder picker; if cancelled, the Worktrees row offers to choose it in Settings.
+A grouped form, about 420 pt wide: General (Open at login; Language, "System language" or one of the eight languages, each by its own name; when the app runs from the Homebrew formula's keg, the toggle is disabled with a note pointing to `brew services start lastre`, because its own login item would point at the versioned Cellar path that `brew upgrade` removes; in that install only, below it, "Show in Spotlight and Launchpad", on by default, with a note: it keeps `~/Applications/Lastre.app`, a launcher that opens the stable `opt` path, which the app makes at launch when it is missing, since the formula can't write outside Homebrew's prefix; switched off, the launcher is removed and not made again; another app at that path is never touched, and the note says so; "Show CPU percentage in the menu bar", on by default), Sampling interval (1, 2 or 5 s), Repositories folder and Sections (one toggle per section; the header and footer can't be hidden). At the very end, the app version in small grey text ("Lastre 0.1.0"; "Lastre (development build)" when there is no bundle). On first launch, if no repositories folder is set, Lastre asks for it once with a folder picker; if cancelled, the Worktrees row offers to choose it in Settings.
 
 ## Behavior
 
-- Metrics are sampled every 2 s (configurable: 1, 2 or 5 s) only while the popover is open; while it is closed, only the CPU for the icon (every 2 s).
+- Metrics are sampled every 2 s (configurable: 1, 2 or 5 s) only while the popover is open; while it is closed, only the CPU for the icon (every 5 s), or nothing if Settings hides the percentage.
 - Battery health is read at launch and then at most once an hour while the popover is open.
 - Development block sizes are computed in the background: when the popover opens if the cache is older than 10 min, and with the refresh button. The cache is stored on disk (`~/Library/Caches/Lastre`).
 - Formats: `ByteCountFormatter` (decimal bytes, like Finder; the exception is memory, both the installed RAM in the header and the Memory section, which use `.countStyle = .memory` so a 16 GB Mac reads "16 GB" and not "17.18 GB", and "69.2 / 96 GB" adds up), numbers with the system's regional settings.

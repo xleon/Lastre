@@ -11,7 +11,7 @@ public struct TopAppsFeature {
         public var id: pid_t
         public var name: String
         public var bundlePath: String?
-        /// Fraction of one core, not normalized.
+        /// Fraction of the whole CPU (every core).
         public var cpu: Double
         public var memory: UInt64
     }
@@ -67,7 +67,10 @@ public struct TopAppsFeature {
                 defer { state.previous = snapshot }
                 state.denied = snapshot.denied
                 guard let previous = state.previous else { return .none }
-                let usages = TopApps.compute(previous: previous, current: snapshot, timebase: processes.timebase())
+                let usages = TopApps.compute(
+                    previous: previous, current: snapshot,
+                    timebase: processes.timebase(), coreCount: processes.coreCount()
+                )
                 state.cpuTop = rows(usages, by: .cpu)
                 state.memoryTop = rows(usages, by: .memory)
                 return .none

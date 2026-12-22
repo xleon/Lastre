@@ -17,6 +17,11 @@ extension SharedReaderKey where Self == AppStorageKey<Bool>.Default {
     public static var showsInSpotlight: Self { Self[.appStorage("showsInSpotlight"), default: true] }
 }
 
+extension SharedReaderKey where Self == AppStorageKey<Bool>.Default {
+    /// Whether the menu bar item shows the CPU percentage next to the symbol.
+    public static var showsMenuBarPercent: Self { Self[.appStorage("showsMenuBarPercent"), default: true] }
+}
+
 extension SharedReaderKey where Self == AppStorageKey<Int>.Default {
     /// Seconds between samples while the popover is open: 1, 2 or 5.
     public static var sampleInterval: Self { Self[.appStorage("sampleInterval"), default: SettingsFeature.State.defaultInterval] }
