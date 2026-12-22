@@ -45,6 +45,9 @@ extension CleanupClient {
         var scanners: [any CleanupScanner] = []
         scanners.append(SimulatorScanner(home: FileManager.default.homeDirectoryForCurrentUser))
         scanners.append(DerivedDataScanner(home: FileManager.default.homeDirectoryForCurrentUser))
+        if AndroidPaths.exists(home: FileManager.default.homeDirectoryForCurrentUser) {
+            scanners.append(AndroidScanner(home: FileManager.default.homeDirectoryForCurrentUser))
+        }
         scanners.append(PackageCachesScanner(home: FileManager.default.homeDirectoryForCurrentUser))
         // Debug aid: `LASTRE_FAKE_CLEANUP=1` shows canned data to exercise the UI without touching the disk.
         if ProcessInfo.processInfo.environment["LASTRE_FAKE_CLEANUP"] != nil {

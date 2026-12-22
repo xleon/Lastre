@@ -1,9 +1,9 @@
 import Foundation
 
 /// The allowlist every deletion is checked against. The roots are the exact paths the script
-/// (`dev-disk-cleanup.sh`) touches and those `docs/DESIGN.md` specifies; anything else throws.
-/// Symlinks and `..` are resolved before comparing, so a link inside a root that points outside it
-/// is rejected.
+/// (`dev-disk-cleanup.sh`) touches and those `docs/DESIGN.md` specifies (the Android and Gradle shapes
+/// are in `AndroidPaths`); anything else throws. Symlinks and `..` are resolved before comparing, so a
+/// link inside a root that points outside it is rejected.
 public struct PathGuard: Sendable {
     public enum Violation: Error, Equatable, Sendable {
         case outsideAllowlist(String)
@@ -40,6 +40,8 @@ public struct PathGuard: Sendable {
     /// Anything the action would touch must pass: a root or anything below it to empty a directory,
     /// strictly below a root to remove one.
     public func validate(_ action: CleanupAction) throws {
+        // Created on each validation, so a disk mounted after launch counts.
+        if AndroidPaths(home: home).allows(action) { return }
         switch action {
         case let .emptyDirectory(url):
             let path = Self.resolve(url)

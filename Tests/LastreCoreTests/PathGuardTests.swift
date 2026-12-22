@@ -242,4 +242,114 @@ import Testing
         try manifest(".git", in: web)
         rejects(build)
     }
+
+    // MARK: Android and Gradle
+
+    /// Every shape `AndroidPaths` accepts, relative to the home.
+    private static let androidRemovals = [
+        ".gradle/wrapper/dists/gradle-9.5.0-all",
+        "Library/Android/sdk/ndk/28.2.13676358",
+        "Library/Android/sdk/system-images/android-36/google_apis/arm64-v8a",
+        ".android/avd/Pixel.avd/snapshots/default_boot",
+    ]
+
+    private static func makeAndroidFolders(in home: URL) throws {
+        for path in androidRemovals + [".gradle/caches", ".android/avd/Pixel.avd/snapshots/saved"] {
+            try FileManager.default.createDirectory(at: home.appending(path: path), withIntermediateDirectories: true)
+        }
+    }
+
+    @Test func androidShapesAreAccepted() throws {
+        let sandbox = try Sandbox()
+        defer { sandbox.cleanup() }
+        try Self.makeAndroidFolders(in: sandbox.home)
+        let guardian = PathGuard(home: sandbox.home)
+        try guardian.validate(.emptyDirectory(sandbox.home.appending(path: ".gradle/caches")))
+        for path in Self.androidRemovals {
+            try guardian.validate(.removeDirectory(sandbox.home.appending(path: path)))
+        }
+    }
+
+    @Test(arguments: [
+        ".android/avd", ".android/avd/Pixel.avd", ".android/avd/Pixel.avd/snapshots",
+        ".android/avd/Pixel.avd/snapshots/saved", "Library/Android/sdk", "Library/Android/sdk/ndk",
+        "Library/Android/sdk/system-images", "Library/Android/sdk/system-images/android-36",
+        "Library/Android/sdk/system-images/android-36/google_apis", ".gradle", ".gradle/caches",
+        ".gradle/wrapper/dists", ".gradle/caches/modules-2", ".gradle/wrapper/dists/other",
+        "Library/Android/sdk/ndk/28.2.13676358/../../../../../outside",
+    ])
+    func otherAndroidPathsCannotBeRemoved(path: String) throws {
+        let sandbox = try Sandbox()
+        defer { sandbox.cleanup() }
+        try Self.makeAndroidFolders(in: sandbox.home)
+        #expect(throws: PathGuard.Violation.self) {
+            try PathGuard(home: sandbox.home).validate(.removeDirectory(sandbox.home.appending(path: path)))
+        }
+    }
+
+    @Test(arguments: [
+        ".android/avd", "Library/Android/sdk", "Library/Android/sdk/ndk", "Library/Android/sdk/system-images",
+        ".gradle", ".gradle/caches/modules-2", ".gradle/caches/../wrapper",
+    ])
+    func onlyTheGradleCacheCanBeEmptied(path: String) throws {
+        let sandbox = try Sandbox()
+        defer { sandbox.cleanup() }
+        try Self.makeAndroidFolders(in: sandbox.home)
+        #expect(throws: PathGuard.Violation.self) {
+            try PathGuard(home: sandbox.home).validate(.emptyDirectory(sandbox.home.appending(path: path)))
+        }
+    }
+
+    @Test func androidBasesMayBeSymlinks() throws {
+        let sandbox = try Sandbox()
+        defer { sandbox.cleanup() }
+        let guardian = PathGuard(home: sandbox.home)
+        // Linked after the guard was created, as a disk mounted after launch.
+        try FileManager.default.createDirectory(
+            at: sandbox.home.appending(path: "Library/Android"), withIntermediateDirectories: true)
+        for (link, target) in [(".gradle", "gradle"), ("Library/Android/sdk", "sdk"), (".android", "android")] {
+            let target = sandbox.outside.appending(path: target)
+            try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
+            try FileManager.default.createSymbolicLink(
+                at: sandbox.home.appending(path: link), withDestinationURL: target)
+        }
+        try Self.makeAndroidFolders(in: sandbox.home)
+        let paths = AndroidPaths(home: sandbox.home)
+        try guardian.validate(.emptyDirectory(sandbox.home.appending(path: ".gradle/caches")))
+        try guardian.validate(.emptyDirectory(paths.gradle.appending(path: "caches")))
+        for path in Self.androidRemovals {
+            try guardian.validate(.removeDirectory(sandbox.home.appending(path: path)))
+        }
+    }
+
+    @Test(arguments: [".gradle/caches", "Library/Android/sdk/ndk/28.2.13676358",
+                      ".android/avd/Pixel.avd/snapshots/default_boot"])
+    func symlinkedAndroidItemsAreRejected(linked: String) throws {
+        let sandbox = try Sandbox()
+        defer { sandbox.cleanup() }
+        try Self.makeAndroidFolders(in: sandbox.home)
+        let guardian = PathGuard(home: sandbox.home)
+        let link = sandbox.home.appending(path: linked)
+        let action: CleanupAction = linked == ".gradle/caches" ? .emptyDirectory(link) : .removeDirectory(link)
+        // To a folder outside, and to nowhere.
+        for target in [sandbox.outside, sandbox.outside.appending(path: "gone")] {
+            try FileManager.default.removeItem(at: link)
+            try FileManager.default.createSymbolicLink(at: link, withDestinationURL: target)
+            #expect(throws: PathGuard.Violation.self) { try guardian.validate(action) }
+        }
+    }
+
+    @Test func aLinkedFolderBelowTheAndroidBasesIsRejected() throws {
+        let sandbox = try Sandbox()
+        defer { sandbox.cleanup() }
+        try Self.makeAndroidFolders(in: sandbox.home)
+        let ndk = sandbox.home.appending(path: "Library/Android/sdk/ndk")
+        try FileManager.default.removeItem(at: ndk)
+        try FileManager.default.createDirectory(
+            at: sandbox.outside.appending(path: "28"), withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: ndk, withDestinationURL: sandbox.outside)
+        #expect(throws: PathGuard.Violation.self) {
+            try PathGuard(home: sandbox.home).validate(.removeDirectory(ndk.appending(path: "28")))
+        }
+    }
 }

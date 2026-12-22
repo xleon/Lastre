@@ -219,6 +219,7 @@ struct CleanupRow: View {
     private static func lockText(_ lock: LockReason) -> Text {
         switch lock {
         case .booted: Text("Simulator is running", bundle: .lastre)
+        case .emulatorRunning: Text("Emulator is running", bundle: .lastre)
         case .xcodeRunning: Text("Xcode is open", bundle: .lastre)
         case .uncommittedChanges: Text("Uncommitted changes", bundle: .lastre)
         case let .gitLocked(reason):
