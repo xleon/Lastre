@@ -1,4 +1,5 @@
 import ComposableArchitecture
+import LastreCore
 import LastreFeatures
 import SwiftUI
 
@@ -43,6 +44,6 @@ struct StorageSection: View {
 
     /// Decimal bytes, as Finder shows them (docs/DESIGN.md).
     private static func bytes(_ value: Int64) -> String {
-        ByteCountFormatter.string(fromByteCount: value, countStyle: .file)
+        ByteText.file(value)
     }
 }

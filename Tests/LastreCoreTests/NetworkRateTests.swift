@@ -46,6 +46,25 @@ import Testing
         #expect(rate.up == 1000)
     }
 
+    @Test func receivedCounterStuckAtZeroHasNoDownload() throws {
+        let rate = try #require(NetworkRate.compute(
+            previous: [iface("en0", 0, 5_000_000)], current: [iface("en0", 0, 5_002_000)], elapsed: 2))
+        #expect(rate.down == nil)
+        #expect(rate.up == 1000)
+    }
+
+    @Test func zeroReceivedWithLittleSentIsZero() throws {
+        let rate = try #require(NetworkRate.compute(
+            previous: [iface("en0", 0, 0)], current: [iface("en0", 0, 2000)], elapsed: 2))
+        #expect(rate.down == 0)
+    }
+
+    @Test func idleInterfaceThatHasReceivedIsZero() throws {
+        let rate = try #require(NetworkRate.compute(
+            previous: [iface("en0", 10, 5_000_000)], current: [iface("en0", 10, 5_000_000)], elapsed: 2))
+        #expect(rate.down == 0)
+    }
+
     @Test func largeElapsedMakesNewBaseline() {
         let previous = [iface("en0", 0, 0)]
         let current = [iface("en0", 1000, 1000)]
