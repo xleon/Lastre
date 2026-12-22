@@ -141,6 +141,9 @@ public struct AppFeature {
                 guard state.developer.sections[id: WorktreesScanner.scannerID] != nil else { return .none }
                 return .send(.developer(.sections(.element(id: WorktreesScanner.scannerID, action: .refresh))))
 
+            case .settings(.showMenuBarPercentToggled):
+                return state.isPopoverOpen ? .none : sampling(state)
+
             case .settings(.sampleIntervalChanged):
                 return state.isPopoverOpen ? sampling(state) : .none
 
@@ -152,7 +155,11 @@ public struct AppFeature {
     }
 
     /// One tick now, then one per interval. Restarted whenever the popover opens or closes.
+    /// Stopped while it is closed if the menu bar doesn't show the percentage: nothing needs the CPU then.
     private func sampling(_ state: State) -> Effect<Action> {
+        guard state.isPopoverOpen || state.settings.showsMenuBarPercent else {
+            return .cancel(id: CancelID.sampling)
+        }
         let interval = state.isPopoverOpen ? state.openInterval : state.closedInterval
         let clock = clock
         return .run { send in

@@ -4,7 +4,7 @@ import LastreCore
 import LastreFeatures
 import SwiftUI
 
-/// Menu bar icon: the activity symbol plus the CPU percentage. At the Serious and Critical thermal
+/// Menu bar icon: the activity symbol plus the CPU percentage, unless Settings hides it. At the Serious and Critical thermal
 /// states the symbol is drawn in orange or red (see "Menu bar icon" in docs/DESIGN.md).
 ///
 /// Both are drawn into one image. The menu bar shows only a label's first image, and it draws a
@@ -15,7 +15,9 @@ struct MenuBarLabel: View {
     let store: StoreOf<AppFeature>
 
     var body: some View {
-        let percent = store.cpu.usage.map { MenuBarPercent.text($0.total) }
+        // Without the percentage the CPU isn't read here, so a new sample doesn't redraw the icon.
+        let percent = store.settings.showsMenuBarPercent
+            ? store.cpu.usage.map { MenuBarPercent.text($0.total) } : nil
         Image(nsImage: Self.image(percent: percent, color: store.thermal.menuBarColor))
             .accessibilityLabel(accessibilityLabel(percent: percent))
     }

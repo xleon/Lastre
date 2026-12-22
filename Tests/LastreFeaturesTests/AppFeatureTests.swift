@@ -115,6 +115,35 @@ func makeDefaults() -> UserDefaults {
         #expect(reads.value == before + 1)
     }
 
+    @Test func hidingThePercentageStopsSamplingWhileClosed() async {
+        let clock = TestClock()
+        let store = makeStore(clock: clock)
+        let reads = LockIsolated(0)
+        store.dependencies.cpu.read = {
+            reads.withValue { $0 += 1 }
+            return CPUSample(ticks: [], load: LoadAverage(one: 0, five: 0, fifteen: 0))
+        }
+        await store.send(.appLaunched)
+        await store.receive(\.cpu.sampled)
+        await store.send(.settings(.showMenuBarPercentToggled(false)))
+        let hidden = reads.value
+        await clock.advance(by: .seconds(20))
+        #expect(reads.value == hidden)
+
+        // The popover still samples, and closing it stops the sampling again.
+        await store.send(.popoverVisibilityChanged(true)) { $0.isPopoverOpen = true }
+        await store.receive(\.cpu.sampled)
+        #expect(reads.value == hidden + 1)
+        await store.send(.popoverVisibilityChanged(false)) { $0.isPopoverOpen = false }
+        await clock.advance(by: .seconds(20))
+        #expect(reads.value == hidden + 1)
+
+        // Showing the percentage again reads the CPU at once.
+        await store.send(.settings(.showMenuBarPercentToggled(true)))
+        await store.receive(\.cpu.sampled)
+        #expect(reads.value == hidden + 2)
+    }
+
     @Test func closedTicksDoNotReachTheOtherSections() async {
         let clock = TestClock()
         let defaults = makeDefaults()
