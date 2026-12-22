@@ -129,7 +129,7 @@ Costs: "The next start will be a cold boot" (snapshots), "Downloaded again by th
 | npm | ✓ | `~/.npm/_cacache` | `npm cache clean --force` | – |
 | Homebrew old versions and downloads | ✓ | `brew cleanup --dry-run` | `brew cleanup` | – |
 | Pub | ✓, or ✗ with globally activated packages | `~/.pub-cache` | `dart pub cache clean --force` | `dart` is running |
-| Bun | ✓ | `~/.bun/install/cache` | `bun pm cache rm` | – |
+| Bun | ✓ | `~/.bun/install/cache` | `bun pm cache rm` | `~/.bun/install/cache/links` has anything in it: the command deletes it too, and projects using Bun's global store link into it |
 | Cargo | ✓ | `~/.cargo/registry/src` | empty the folder (stable Cargo has no command for it; it unpacks the sources again from `registry/cache`) | `cargo` is running |
 
 Each command runs with its cache location set explicitly, so it can't clean a folder other than the one measured. `brew` runs with `HOMEBREW_NO_AUTOREMOVE=1`: without it, `brew cleanup` also uninstalls unused dependencies. Categories: "Downloaded again when needed" ✓ and "Review first" ✗ ("Removes globally activated packages").

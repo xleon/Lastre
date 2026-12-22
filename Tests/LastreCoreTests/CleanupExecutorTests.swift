@@ -57,6 +57,71 @@ import Testing
         CleanupItem(id: id, name: .verbatim(id), bytes: bytes, actions: actions)
     }
 
+    private func toolExecutor(_ fixture: Fixture, runner: any CommandRunning, installed: Bool = true) -> CleanupExecutor {
+        CleanupExecutor(
+            pathGuard: PathGuard(home: fixture.home), runner: runner, xcode: FixedXcode(running: false),
+            home: fixture.home,
+            locate: { installed ? URL(filePath: "/fake/bin/\($0.binary)") : nil })
+    }
+
+    private func clean(_ command: ToolCommand, with executor: CleanupExecutor) async -> CleanupReport {
+        let item = Self.item("tool", 100, actions: [.toolCommand(command)])
+        return await executor.clean([CleanupCategory(id: "c", isSafe: true, items: [item])], using: StubScanner())
+    }
+
+    @Test func aToolCommandRunsThroughEnv() async throws {
+        let fixture = try Fixture()
+        defer { try? FileManager.default.removeItem(at: fixture.base) }
+        let runner = RecordingRunner()
+        let report = await clean(.uvCacheClean, with: toolExecutor(fixture, runner: runner))
+        #expect(report.succeeded == ["tool"])
+        let expected = ToolCommand.uvCacheClean.invocation(executable: URL(filePath: "/fake/bin/uv"), home: fixture.home)
+        #expect(runner.calls == [["/usr/bin/env"] + expected])
+    }
+
+    @Test func aFailingToolCommandFailsTheItem() async throws {
+        let fixture = try Fixture()
+        defer { try? FileManager.default.removeItem(at: fixture.base) }
+        let runner = RecordingRunner()
+        runner.status = 1
+        let report = await clean(.npmCacheClean, with: toolExecutor(fixture, runner: runner))
+        #expect(report == CleanupReport(failed: ["tool"]))
+    }
+
+    @Test func withoutTheBinaryNothingRuns() async throws {
+        let fixture = try Fixture()
+        defer { try? FileManager.default.removeItem(at: fixture.base) }
+        let runner = RecordingRunner()
+        let report = await clean(.brewCleanup, with: toolExecutor(fixture, runner: runner, installed: false))
+        #expect(report == CleanupReport(failed: ["tool"]))
+        #expect(runner.calls.isEmpty)
+    }
+
+    /// Records whether the folder passed to `--cwd` had a `package.json` when the command ran.
+    final class ProjectRunner: CommandRunning, @unchecked Sendable {
+        private(set) var folder: String?
+        private(set) var hadPackageJSON = false
+
+        func run(_ executable: URL, _ arguments: [String], timeout: Duration) async throws -> CommandResult {
+            if let flag = arguments.firstIndex(of: "--cwd") {
+                folder = arguments[flag + 1]
+                hadPackageJSON = FileManager.default.fileExists(atPath: arguments[flag + 1] + "/package.json")
+            }
+            return CommandResult(status: 0)
+        }
+    }
+
+    @Test func bunRunsInATemporaryProjectThatIsRemovedAfterwards() async throws {
+        let fixture = try Fixture()
+        defer { try? FileManager.default.removeItem(at: fixture.base) }
+        let runner = ProjectRunner()
+        let report = await clean(.bunCacheRemove, with: toolExecutor(fixture, runner: runner))
+        #expect(report.succeeded == ["tool"])
+        #expect(runner.hadPackageJSON)
+        let folder = try #require(runner.folder)
+        #expect(!FileManager.default.fileExists(atPath: folder))
+    }
+
     @Test func deletesAndSumsTheBytesOfWhatSucceeded() async throws {
         let fixture = try Fixture()
         defer { try? FileManager.default.removeItem(at: fixture.base) }

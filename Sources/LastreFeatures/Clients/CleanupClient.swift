@@ -45,6 +45,7 @@ extension CleanupClient {
         var scanners: [any CleanupScanner] = []
         scanners.append(SimulatorScanner(home: FileManager.default.homeDirectoryForCurrentUser))
         scanners.append(DerivedDataScanner(home: FileManager.default.homeDirectoryForCurrentUser))
+        scanners.append(PackageCachesScanner(home: FileManager.default.homeDirectoryForCurrentUser))
         // Debug aid: `LASTRE_FAKE_CLEANUP=1` shows canned data to exercise the UI without touching the disk.
         if ProcessInfo.processInfo.environment["LASTRE_FAKE_CLEANUP"] != nil {
             scanners.append(FakeCleanupScanner())
@@ -64,7 +65,8 @@ extension CleanupClient {
         let byID = Dictionary(scanners.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let runner = ProcessRunner()
         let xcode = PgrepXcodeStatus(runner: runner)
-        let executor = CleanupExecutor(pathGuard: PathGuard(home: home, reposFolder: reposFolder), runner: runner, xcode: xcode)
+        let executor = CleanupExecutor(
+            pathGuard: PathGuard(home: home, reposFolder: reposFolder), runner: runner, xcode: xcode, home: home)
         let cache = CleanupCache(directory: cacheDirectory)
         return CleanupClient(
             scannerIDs: { scanners.map(\.id) },

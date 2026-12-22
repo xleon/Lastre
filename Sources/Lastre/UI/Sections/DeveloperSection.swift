@@ -48,6 +48,8 @@ struct DeveloperSection: View {
             WorktreesSection(store: section, reposFolder: store.reposFolder)
         case DerivedDataScanner.id:
             DerivedDataSection(store: section)
+        case PackageCachesScanner.id:
+            PackageCachesSection(store: section)
         default:
             // The debug scanner (`LASTRE_FAKE_CLEANUP=1`): canned data, verbatim text.
             CleanupRow(
