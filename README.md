@@ -37,12 +37,19 @@ The first time it runs, Lastre adds `~/Applications/Lastre.app`, a small launche
 
 Use `brew services` rather than "Open at login" in Settings: the app's own login item would point at the versioned folder that `brew upgrade` deletes, so in a Homebrew install that setting is disabled.
 
+## Update
+
 ```sh
-brew update               # fetch the latest formula first
-brew upgrade lastre       # update (rebuilds from source)
-brew services stop lastre # stop opening it at login
-lastre-launcher --remove  # remove the launcher (before uninstalling)
-brew uninstall lastre     # remove it
+brew update
+brew upgrade lastre
+```
+
+## Uninstall
+
+```sh
+brew services stop lastre    # stop opening it at login
+lastre-launcher --remove     # remove the launcher; run it before uninstalling
+brew uninstall lastre
 ```
 
 ## Build from source
