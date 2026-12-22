@@ -9,6 +9,8 @@ struct SparklineChart: View {
     var primary: [Double]
     var secondary: [Double]? = nil
     var tint: Color
+    /// The secondary line's color; without it, `tint` at half opacity.
+    var secondaryTint: Color? = nil
     var yDomain: ClosedRange<Double>? = nil
     var capacity: Int = 60
 
@@ -34,7 +36,7 @@ struct SparklineChart: View {
             line.stroke(tint, style: Self.stroke)
             if let secondary {
                 SparklineShape(values: secondary, domain: domain, capacity: capacity)
-                    .stroke(tint.opacity(0.5), style: Self.stroke)
+                    .stroke(secondaryTint ?? tint.opacity(0.5), style: Self.stroke)
             }
         }
         // Callers set the size (MetricRow: 120 × 44; Wi-Fi: flexible width). A fixed frame here would
