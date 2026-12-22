@@ -5,7 +5,7 @@ import Foundation
 public struct AppUsage: Equatable, Sendable, Identifiable {
     /// The responsible pid.
     public var id: pid_t
-    /// Fraction of one core, not normalized: 1.5 means a core and a half, like Activity Monitor.
+    /// Fraction of the whole CPU (every core), like the CPU section: 1 means all cores are busy.
     public var cpu: Double
     /// Sum of the physical footprints, in bytes.
     public var memory: UInt64
@@ -28,9 +28,11 @@ public enum TopApps {
     public static func compute(
         previous: ProcessSnapshot,
         current: ProcessSnapshot,
-        timebase: Timebase
+        timebase: Timebase,
+        coreCount: Int
     ) -> [AppUsage] {
         let elapsed = current.time > previous.time ? Double(current.time - previous.time) : 0
+        let available = elapsed * Double(max(coreCount, 1))
         var cpu: [pid_t: Double] = [:]
         var memory: [pid_t: UInt64] = [:]
 
@@ -38,11 +40,11 @@ public enum TopApps {
             let group = current.samples[sample.responsible] != nil ? sample.responsible : pid
             memory[group, default: 0] &+= sample.footprint
             var fraction = 0.0
-            if elapsed > 0,
+            if available > 0,
                let before = previous.samples[pid],
                before.startTime == sample.startTime,
                sample.cpuTicks >= before.cpuTicks {
-                fraction = timebase.nanoseconds(sample.cpuTicks - before.cpuTicks) / elapsed
+                fraction = timebase.nanoseconds(sample.cpuTicks - before.cpuTicks) / available
             }
             cpu[group, default: 0] += fraction
         }

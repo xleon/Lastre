@@ -1,5 +1,6 @@
 import ComposableArchitecture
 import Darwin
+import Foundation
 import LastreCore
 
 @DependencyClient
@@ -11,6 +12,8 @@ public struct ProcessClient: Sendable {
     /// Cached per pid in the live value.
     public var identity: @Sendable (_ pid: pid_t) -> AppIdentity = { AppIdentity(name: "\($0)", bundlePath: nil) }
     public var timebase: @Sendable () -> Timebase = { .current }
+    /// Logical cores, to turn CPU time into a share of the whole CPU.
+    public var coreCount: @Sendable () -> Int = { 1 }
 }
 
 extension ProcessClient: DependencyKey {
@@ -30,7 +33,8 @@ extension ProcessClient: DependencyKey {
                 cache.withValue { $0[pid] = identity }
                 return identity
             },
-            timebase: { .current }
+            timebase: { .current },
+            coreCount: { ProcessInfo.processInfo.activeProcessorCount }
         )
     }()
 }

@@ -18,31 +18,31 @@ import Testing
     @Test func cpuIsTheDeltaOverElapsedTime() {
         let previous = Self.snapshot(time: 1_000, [1: Self.sample(0, responsible: 1)])
         let current = Self.snapshot(time: 2_000, [1: Self.sample(500, responsible: 1)])
-        let usages = TopApps.compute(previous: previous, current: current, timebase: Self.unit)
+        let usages = TopApps.compute(previous: previous, current: current, timebase: Self.unit, coreCount: 1)
         #expect(Self.usage(usages, 1)?.cpu == 0.5)
     }
 
-    @Test func cpuIsNotNormalizedAcrossCores() {
+    @Test func cpuIsAShareOfAllTheCores() {
         let previous = Self.snapshot(time: 0, [1: Self.sample(0, responsible: 1)])
-        let current = Self.snapshot(time: 1_000, [1: Self.sample(2_500, responsible: 1)])
-        let usages = TopApps.compute(previous: previous, current: current, timebase: Self.unit)
-        #expect(Self.usage(usages, 1)?.cpu == 2.5)
+        let current = Self.snapshot(time: 1_000, [1: Self.sample(2_000, responsible: 1)])
+        let usages = TopApps.compute(previous: previous, current: current, timebase: Self.unit, coreCount: 8)
+        #expect(Self.usage(usages, 1)?.cpu == 0.25)
     }
 
     @Test func timebaseConvertsTicksToNanoseconds() {
         // Apple silicon: 125/3. 24 ticks are 1000 ns.
         let previous = Self.snapshot(time: 0, [1: Self.sample(0, responsible: 1)])
         let current = Self.snapshot(time: 2_000, [1: Self.sample(48, responsible: 1)])
-        let usages = TopApps.compute(previous: previous, current: current, timebase: Timebase(numer: 125, denom: 3))
+        let usages = TopApps.compute(previous: previous, current: current, timebase: Timebase(numer: 125, denom: 3), coreCount: 1)
         #expect(Self.usage(usages, 1)?.cpu == 1.0)
-        let unconverted = TopApps.compute(previous: previous, current: current, timebase: Self.unit)
+        let unconverted = TopApps.compute(previous: previous, current: current, timebase: Self.unit, coreCount: 1)
         #expect(Self.usage(unconverted, 1)?.cpu == 0.024)
     }
 
     @Test func newPidHasNoCPUButCountsItsMemory() {
         let previous = Self.snapshot(time: 0, [:])
         let current = Self.snapshot(time: 1_000, [7: Self.sample(900, memory: 64, responsible: 7)])
-        let usage = Self.usage(TopApps.compute(previous: previous, current: current, timebase: Self.unit), 7)
+        let usage = Self.usage(TopApps.compute(previous: previous, current: current, timebase: Self.unit, coreCount: 1), 7)
         #expect(usage?.cpu == 0)
         #expect(usage?.memory == 64)
     }
@@ -50,25 +50,25 @@ import Testing
     @Test func vanishedPidIsDropped() {
         let previous = Self.snapshot(time: 0, [7: Self.sample(0, responsible: 7)])
         let current = Self.snapshot(time: 1_000, [:])
-        #expect(TopApps.compute(previous: previous, current: current, timebase: Self.unit).isEmpty)
+        #expect(TopApps.compute(previous: previous, current: current, timebase: Self.unit, coreCount: 1).isEmpty)
     }
 
     @Test func reusedPidIsNotComparedWithTheOldProcess() {
         let previous = Self.snapshot(time: 0, [7: Self.sample(10_000, start: 1, responsible: 7)])
         let current = Self.snapshot(time: 1_000, [7: Self.sample(100, start: 2, responsible: 7)])
-        #expect(Self.usage(TopApps.compute(previous: previous, current: current, timebase: Self.unit), 7)?.cpu == 0)
+        #expect(Self.usage(TopApps.compute(previous: previous, current: current, timebase: Self.unit, coreCount: 1), 7)?.cpu == 0)
     }
 
     @Test func negativeDeltaIsDiscarded() {
         let previous = Self.snapshot(time: 0, [7: Self.sample(500, responsible: 7)])
         let current = Self.snapshot(time: 1_000, [7: Self.sample(100, responsible: 7)])
-        #expect(Self.usage(TopApps.compute(previous: previous, current: current, timebase: Self.unit), 7)?.cpu == 0)
+        #expect(Self.usage(TopApps.compute(previous: previous, current: current, timebase: Self.unit, coreCount: 1), 7)?.cpu == 0)
     }
 
     @Test func noElapsedTimeMeansNoCPU() {
         let previous = Self.snapshot(time: 1_000, [7: Self.sample(0, responsible: 7)])
         let current = Self.snapshot(time: 1_000, [7: Self.sample(100, responsible: 7)])
-        #expect(Self.usage(TopApps.compute(previous: previous, current: current, timebase: Self.unit), 7)?.cpu == 0)
+        #expect(Self.usage(TopApps.compute(previous: previous, current: current, timebase: Self.unit, coreCount: 1), 7)?.cpu == 0)
     }
 
     @Test func helpersGroupUnderTheirResponsibleProcess() {
@@ -84,7 +84,7 @@ import Testing
             3: Self.sample(500, memory: 30, responsible: 1),
             9: Self.sample(50, memory: 5, responsible: 9),
         ])
-        let usages = TopApps.compute(previous: previous, current: current, timebase: Self.unit)
+        let usages = TopApps.compute(previous: previous, current: current, timebase: Self.unit, coreCount: 1)
         #expect(usages.count == 2)
         #expect(Self.usage(usages, 1) == AppUsage(id: 1, cpu: 1.0, memory: 60))
         #expect(Self.usage(usages, 9) == AppUsage(id: 9, cpu: 0.05, memory: 5))
@@ -93,7 +93,7 @@ import Testing
     @Test func missingResponsibleFallsBackToTheProcessItself() {
         let previous = Self.snapshot(time: 0, [5: Self.sample(0, responsible: 99)])
         let current = Self.snapshot(time: 1_000, [5: Self.sample(100, memory: 8, responsible: 99)])
-        let usages = TopApps.compute(previous: previous, current: current, timebase: Self.unit)
+        let usages = TopApps.compute(previous: previous, current: current, timebase: Self.unit, coreCount: 1)
         #expect(usages == [AppUsage(id: 5, cpu: 0.1, memory: 8)])
     }
 

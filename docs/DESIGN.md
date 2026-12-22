@@ -69,7 +69,7 @@ Sample copy below is in English, the base language; every string is localized (s
 10. **Battery** (hidden on a Mac without an internal battery): battery icon + "100 %" + "Plugged in" in gray on the left; "Health 79 %" (the maximum capacity as macOS reports it, orange when macOS recommends service) and a chevron on the right. Collapsible: Condition ("Normal" or "Service recommended", in orange), Maximum capacity and Cycle count ("194 of 1000"), only the rows that have data. Capacity and condition come from `system_profiler SPPowerDataType -json`, cycles from the `AppleSmartBattery` registry entry. The thermal state shows only in the header pill and the menu bar icon.
 11. **Power and temperatures** (collapsed by default): average and maximum for the chip and GPU, fans if any, System power (SMC) and watts for the components whose energy counters move; on an M1 without root, usually only the GPU. Whatever can't be read is not shown.
 12. **Development** (see below).
-13. **Top apps** (collapsed by default): a segmented picker (CPU | Memory) and the top 5 with icon, name and value on the right.
+13. **Top apps** (collapsed by default): a segmented picker (CPU | Memory) and the top 5 with icon, name and value on the right. CPU is a share of the whole CPU (0–100 %, all cores), the same scale as the CPU section.
 14. **Footer**: "↗ Activity Monitor" on the left and "Quit" on the right, `.secondary`, borderless buttons.
 
 ### Development block
