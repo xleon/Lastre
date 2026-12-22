@@ -49,6 +49,7 @@ extension CleanupClient {
         if ProcessInfo.processInfo.environment["LASTRE_FAKE_CLEANUP"] != nil {
             scanners.append(FakeCleanupScanner())
         }
+        scanners.append(BuildFoldersScanner(root: reposFolder))
         scanners.append(WorktreesScanner(root: reposFolder))
         return scanners
     }

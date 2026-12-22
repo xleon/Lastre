@@ -42,6 +42,8 @@ struct DeveloperSection: View {
         switch section.state.id {
         case SimulatorScanner.id:
             SimulatorsSection(store: section)
+        case BuildFoldersScanner.scannerID:
+            BuildFoldersSection(store: section, reposFolder: store.reposFolder)
         case WorktreesScanner.scannerID:
             WorktreesSection(store: section, reposFolder: store.reposFolder)
         case DerivedDataScanner.id:
