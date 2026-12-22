@@ -113,7 +113,7 @@ public struct AndroidScanner: CleanupScanner {
         let folder: URL
         switch action {
         case let .emptyDirectory(url), let .removeDirectory(url): folder = url
-        case .simctl, .gitWorktreeRemove: return nil
+        case .simctl, .gitWorktreeRemove, .removeBuildFolder, .toolCommand: return nil
         }
         guard paths.allows(action) else { return nil }
         let bytes = try await size(of: folder)

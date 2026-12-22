@@ -39,7 +39,7 @@ public struct AndroidPaths: Sendable {
             } || matches(url, below: avd) {
                 $0.count == 3 && $0[0].hasSuffix(".avd") && $0[1] == "snapshots" && $0[2] == "default_boot"
             }
-        case .simctl, .gitWorktreeRemove:
+        case .simctl, .gitWorktreeRemove, .removeBuildFolder, .toolCommand:
             return false
         }
     }
