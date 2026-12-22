@@ -1,6 +1,6 @@
 # Lastre — UI design
 
-macOS menu bar app: system monitor plus cleanup of development "dead weight" (simulators, DerivedData, worktrees) and Claude subscription usage.
+macOS menu bar app: system monitor plus cleanup of development "dead weight" (simulators, DerivedData, Android, package caches, build folders and worktrees) and Claude subscription usage.
 
 ## Platform and structure
 
@@ -47,6 +47,9 @@ Gray subtitle                                 └──────────�
 | Power and temperatures | `thermometer.high` | pink `.pink` |
 | Simulators | `iphone` | indigo `.indigo` |
 | DerivedData | `hammer` | brown `.brown` |
+| Android | `candybarphone` | green `.green` |
+| Package caches | `shippingbox` | yellow `.yellow` |
+| Build folders | `wrench.and.screwdriver` | cyan `.cyan` |
 | Worktrees | `arrow.triangle.branch` | mint `.mint` |
 | Claude | no logo; `sparkle` | Claude orange `#D97757` |
 | Codex | no logo; `terminal` | teal `.teal` |
@@ -76,25 +79,75 @@ Sample copy below is in English, the base language; every string is localized (s
 
 Block header: "DEVELOPMENT" in `.caption.weight(.semibold)`, `.secondary`, with the total reclaimable space on the right ("23.4 GB reclaimable") and a refresh button (`arrow.clockwise`; spins while calculating).
 
-Three collapsible rows with the same format:
+One collapsible row per section, all with the same format, in this order: Simulators, DerivedData, Android, Package caches, Build folders, Worktrees.
 
 ```
 [icon] Simulators                      12.3 GB  ›
        4.1 GB can be freed safely
 ```
-- Collapsed: total size on the right and, below, what can be freed safely (the categories checked by default in the script, see below). If nothing can be freed: "Nothing to clean" in gray.
+- Collapsed: total size on the right and, below, what can be freed safely (the categories checked by default, see below). If nothing can be freed: "Nothing to clean" in gray.
 - While calculating: a small `ProgressView` and "Calculating…"; the last cached values are shown at reduced opacity.
 - Expanded: list grouped by category. Category header: name, total and a "Clean" button (or "Clean selected"). Each item: checkbox, name, gray detail (runtime, path, branch…) and size aligned right. Safe categories come checked; risky ones unchecked, with gray text explaining the cost (for example "The next build will be a full one").
-- Locked items (booted simulator, worktree with changes, Xcode open): no checkbox, a padlock and the reason in gray.
+- Locked items (booted simulator, running emulator, worktree with changes, Xcode open): no checkbox, a padlock and the reason in gray.
 
 **Delete confirmation**: always a card over the popover content (dimmed behind it) titled "Delete N items (X GB)?", the list of what gets deleted (up to 8 names and "and N more") and the buttons "Cancel" (also Esc; a click outside the card does nothing) and "Delete" (`.destructive` role, red). Never a `.confirmationDialog` or `NSAlert`: they open another window, and the menu popover closes as soon as it loses focus, taking the dialog with it before "Delete" gets the click. While deleting, the row shows progress; when done, a short inline notice: "Freed 4.1 GB", plus "Failed: N" and "Skipped: N" (locked by the check just before deleting: in use, changed since the scan) when there are any. The notice shows even when nothing was freed, so a deletion never ends in silence.
 
-Categories, from `~/kDrive/System/Tools/dev-disk-cleanup/dev-disk-cleanup.sh` (read it: it is the source of truth for paths and commands):
+Categories from the script, `~/kDrive/System/Tools/dev-disk-cleanup/dev-disk-cleanup.sh` (read it: it is the source of truth for their paths and commands):
 - **Simulators**: data of reinstalled apps ✓, logs ✓, SwiftUI preview simulators ✓, simulators without a runtime ✓, erasing the content of large ones ✗, old runtimes ✗.
 - **DerivedData**: orphaned ✓, shared caches ✓, live ✗ (showing "Last used N days ago", from `LastAccessedDate` in the folder's `info.plist`, or the modification date).
 - **Worktrees** (git repositories up to two levels below the repositories folder chosen in Settings): merged and clean ✓, unmerged or with changes ✗ (those with changes are locked). Detail: `repo · branch · N days ago`.
 
 ✓ = checked by default, ✗ = unchecked.
+
+#### Categories specified here
+
+This document is the source of truth for these. Common rules:
+
+- Items under 20 MB (20 × 1,048,576 bytes) aren't listed.
+- ✓ only for what is rebuilt or downloaded again without losing anything.
+- An item that is itself a symlink is never listed or deleted. A parent folder may be one (for example `~/.gradle` on an external disk).
+- If a check for a running process can't run, the item counts as in use.
+- Default locations only: `ANDROID_HOME`, `CARGO_HOME`, custom cache folders and the like are ignored.
+
+**Android** (hidden unless `~/.android/avd`, `~/Library/Android/sdk` or `~/.gradle` exists at launch)
+
+| Category | Default | Path | Deleted with | Locked while |
+|---|---|---|---|---|
+| Quick Boot snapshots | ✓ | `~/.android/avd/<name>.avd/snapshots/default_boot` | remove the folder | that emulator is running |
+| System images no emulator uses | ✓ | `~/Library/Android/sdk/system-images/<api>/<tag>/<abi>` | remove the folder | an emulator uses it |
+| Gradle cache | ✓ | `~/.gradle/caches` | empty the folder | Gradle is running |
+| Old Gradle versions | ✓ | `~/.gradle/wrapper/dists/gradle-<version>-<type>`, except the highest version | remove the folder | Gradle is running |
+| NDK versions | ✗ | `~/Library/Android/sdk/ndk/<version>` | remove the folder | Gradle is running |
+
+Costs: "The next start will be a cold boot" (snapshots), "Downloaded again by the next build" (Gradle cache), "Downloaded again by the next build that needs it" (Gradle versions, NDK). Snapshots the user saved by name and emulator data are never touched.
+
+**Package caches** (always shown; one item per installed tool)
+
+| Item | Default | Size from | Deleted with | Locked while |
+|---|---|---|---|---|
+| uv | ✓ | `~/.cache/uv` | `uv cache clean` | `uv` or `uvx` is running |
+| npm | ✓ | `~/.npm/_cacache` | `npm cache clean --force` | – |
+| Homebrew old versions and downloads | ✓ | `brew cleanup --dry-run` | `brew cleanup` | – |
+| Pub | ✓, or ✗ with globally activated packages | `~/.pub-cache` | `dart pub cache clean --force` | `dart` is running |
+| Bun | ✓ | `~/.bun/install/cache` | `bun pm cache rm` | – |
+| Cargo | ✓ | `~/.cargo/registry/src` | empty the folder (stable Cargo has no command for it; it unpacks the sources again from `registry/cache`) | `cargo` is running |
+
+Each command runs with its cache location set explicitly, so it can't clean a folder other than the one measured. `brew` runs with `HOMEBREW_NO_AUTOREMOVE=1`: without it, `brew cleanup` also uninstalls unused dependencies. Categories: "Downloaded again when needed" ✓ and "Review first" ✗ ("Removes globally activated packages").
+
+**Build folders** (hidden while there is no usable repositories folder)
+
+Folders git ignores, in the main checkouts up to two levels below the repositories folder, next to their ecosystem's file:
+
+| Folder | Next to | Detail |
+|---|---|---|
+| `target` | `Cargo.toml` | Rust |
+| `.build` | `Package.swift` | SwiftPM |
+| `build`, `.dart_tool` | `pubspec.yaml` | Flutter |
+| `node_modules` | `package.json` | Node |
+
+Categories: "Not used in the last 2 weeks" ✓ and "Used in the last 2 weeks" ✗ ("The next build will be a full one"). Last use is the newest of the folder's own dates (two levels deep) and the repository's last commit, checkout or pull. Locked while a program inside the folder is running or, for `node_modules`, while `node`, `bun` or `deno` is working in the project. Right before deleting, git must confirm that the folder is still ignored and holds no tracked file. Build folders of linked worktrees aren't listed: the Worktrees row removes them whole.
+
+Left out on purpose: Puppeteer and Playwright browsers, `emulator -wipe-data`, `~/.cache/huggingface`, `~/.npm/_npx`.
 
 ### Claude block
 
@@ -126,7 +179,7 @@ A grouped form, about 420 pt wide: General (Open at login; Language, "System lan
 
 The UI is localized into the same languages as nudo: English (`en`, base and fallback language), Spanish (`es`), German (`de`), French (`fr`), Japanese (`ja`), Brazilian Portuguese (`pt-BR`), Russian (`ru`) and Simplified Chinese (`zh-Hans`). By default the app follows the user's preferred system language; Settings › General › Language can pick one of the eight instead. The choice is stored as the app's own `AppleLanguages` (the same preference System Settings › General › Language & Region › Applications writes) and applies on the next launch, so strings, dates, numbers and system panels all switch together: Settings says so ("Restart Lastre to apply the change.") and offers "Restart now" in the packaged app. If the language in use is none of the eight, English. Language names are shown in their own language, the one visible text outside the catalog.
 
-- Strings live in a `Localizable.xcstrings` catalog in the `Lastre` target's resources, with `defaultLocalization: "en"` in `Package.swift` and `Bundle.module` when resolving them (`Text("…", bundle: .module)`, `String(localized:bundle:)`). Every lookup names `Bundle.module`; the app bundle's own `.lproj` folders hold only `InfoPlist.strings`.
+- Strings live in a `Localizable.xcstrings` catalog in the `Lastre` target's resources, with `defaultLocalization: "en"` in `Package.swift` and `Bundle.lastre` when resolving them (`Text("…", bundle: .lastre)`, `String(localized:bundle:)`). Every lookup names `Bundle.lastre`, never `.module` (see `AGENTS.md`); the app bundle's own `.lproj` folders hold only `InfoPlist.strings`.
 - `Info.plist` with `CFBundleDevelopmentRegion = en` and `CFBundleLocalizations` listing the eight languages, so macOS picks the user's.
 - No visible string outside the catalog; every new string ships translated into all eight languages in the same change. Plurals use catalog variations, never concatenation.
 - Dates, numbers and bytes use the system formatters, which already follow language and region.
