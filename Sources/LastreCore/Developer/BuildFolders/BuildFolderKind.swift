@@ -55,3 +55,18 @@ enum BuildFolderKind: CaseIterable, Sendable {
         }
     }
 }
+
+extension Git {
+    /// Whether git ignores the folder itself and tracks nothing in it. The scanner lists only what
+    /// passes and the executor asks again right before deleting.
+    func allowsRemoving(buildFolder: URL, of repo: URL) async throws -> Bool {
+        let repo = PathGuard.resolve(repo)
+        let relative = PathGuard.resolve(buildFolder).pathComponents.dropFirst(repo.pathComponents.count)
+            .joined(separator: "/")
+        // `check-ignore` takes paths, not pathspec magic.
+        guard try await run(["check-ignore", "-q", "--", relative], in: repo).status == 0 else { return false }
+        // `icase`: the disk is case-insensitive, so `Build/script` in the index is a file of `build`.
+        let tracked = try await run(["ls-files", "-z", "--", ":(icase,literal)" + relative], in: repo)
+        return tracked.status == 0 && tracked.stdout.isEmpty
+    }
+}

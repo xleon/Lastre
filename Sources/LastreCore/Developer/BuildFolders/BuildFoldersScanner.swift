@@ -64,7 +64,8 @@ public struct BuildFoldersScanner: CleanupScanner {
                 guard let kind = BuildFolderKind.kind(of: path),
                       (try? pathGuard.validate(.removeBuildFolder(repo: repo, path: path))) != nil else { continue }
                 let bytes = try await size(of: path)
-                guard bytes >= minItemBytes else { continue }
+                // git also lists a folder it doesn't ignore itself when all its contents are (`target/*`).
+                guard bytes >= minItemBytes, (try? await git.allowsRemoving(buildFolder: path, of: repo)) == true else { continue }
                 candidates.append(Candidate(
                     repo: repo, path: path, relativePath: relativePath, kind: kind, bytes: bytes,
                     lastUse: Self.lastUse(of: path, in: repo)))

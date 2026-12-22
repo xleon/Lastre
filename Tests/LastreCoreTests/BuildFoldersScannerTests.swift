@@ -101,6 +101,18 @@ import Testing
         #expect(try await fixture.scanner.scan() == [])
     }
 
+    @Test func aFolderWithOnlyItsContentsIgnoredIsNotListed() async throws {
+        let fixture = try Fixture()
+        let repo = try await fixture.repository("app", manifests: ["Cargo.toml"])
+        try fixture.git.write("target/*\n", to: ".gitignore", in: repo)
+        try fixture.build("target", in: repo)
+        // What makes it a candidate at all: git reports the folder as ignored in the listing.
+        let listed = try await fixture.git.git("ls-files", "-o", "-i", "--exclude-standard", "--directory", in: repo)
+        #expect(listed.split(separator: "\n").contains("target/"))
+
+        #expect(try await fixture.scanner.scan() == [])
+    }
+
     @Test func onlyTheOuterFolderOfNestedOnesIsListed() async throws {
         let fixture = try Fixture()
         let repo = try await fixture.repository("app", manifests: ["package.json"])

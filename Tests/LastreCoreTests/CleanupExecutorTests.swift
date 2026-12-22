@@ -234,6 +234,21 @@ import Testing
         #expect(FileManager.default.fileExists(atPath: folder.path))
     }
 
+    @Test func aBuildFolderWithAFileTrackedUnderAnotherCaseStays() async throws {
+        let fixture = try GitFixture()
+        let repo = try await fixture.repository("app")
+        let folder = try await buildFolder("app/[slug]/node_modules", in: repo, fixture: fixture)
+        // The index has `Node_Modules`, the disk `node_modules`: the same folder on a case-insensitive disk.
+        let blob = try await fixture.git("hash-object", "-w", "app/[slug]/node_modules/dependency", in: repo)
+        try await fixture.git(
+            "update-index", "--add", "--cacheinfo", "100644,\(blob),app/[slug]/Node_Modules/dependency", in: repo)
+
+        let report = await delete(folder, of: repo, fixture: fixture)
+
+        #expect(report.failed == ["build"])
+        #expect(FileManager.default.fileExists(atPath: folder.appending(path: "dependency").path))
+    }
+
     @Test func aBuildFolderThatIsAlreadyGoneCountsAsDeleted() async throws {
         let fixture = try GitFixture()
         let repo = try await fixture.repository("app")

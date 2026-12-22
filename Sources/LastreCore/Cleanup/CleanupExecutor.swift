@@ -127,15 +127,8 @@ public actor CleanupExecutor {
     /// Git confirms, right before deleting, that the folder is still ignored and holds nothing tracked.
     private func removeBuildFolder(_ path: URL, of repo: URL) async throws {
         guard fileManager.fileExists(atPath: path.path) else { return }
-        let repo = PathGuard.resolve(repo)
-        let folder = PathGuard.resolve(path)
-        let relative = folder.pathComponents.dropFirst(repo.pathComponents.count).joined(separator: "/")
-        let git = Git(runner: runner)
-        // `check-ignore` fails with `--literal-pathspecs`; only `ls-files` takes it.
-        guard try await git.run(["check-ignore", "-q", "--", relative], in: repo).status == 0 else { throw ActionFailed() }
-        let tracked = try await git.run(["--literal-pathspecs", "ls-files", "-z", "--", relative], in: repo)
-        guard tracked.status == 0, tracked.stdout.isEmpty else { throw ActionFailed() }
-        try fileManager.removeItem(at: folder)
+        guard try await Git(runner: runner).allowsRemoving(buildFolder: path, of: repo) else { throw ActionFailed() }
+        try fileManager.removeItem(at: PathGuard.resolve(path))
     }
 
     private func expectSuccess(_ executable: URL, _ arguments: [String], timeout: Duration) async throws {
