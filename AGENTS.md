@@ -1,12 +1,12 @@
 # Lastre — agent instructions
 
-macOS menu bar app (SwiftUI): system monitor, cleanup of simulators, DerivedData and worktrees, and Claude subscription usage.
+macOS menu bar app (SwiftUI): system monitor, cleanup of simulators, DerivedData, Android, package caches, build folders and worktrees, and Claude subscription usage.
 
 - **Read `docs/DESIGN.md` before touching the UI.** It is the spec: platform, structure, section order, colors, typography, copy and behavior.
 - Tasks live in nudo (`nudo ls --json` from this folder). Each one says which data to read and where from; the look comes from `docs/DESIGN.md`.
-- Cleanup paths and commands: `~/kDrive/System/Tools/dev-disk-cleanup/dev-disk-cleanup.sh` is the source of truth. Read it, don't modify it.
+- Cleanup paths and commands: for Simulators, DerivedData and Worktrees, `~/kDrive/System/Tools/dev-disk-cleanup/dev-disk-cleanup.sh` is the source of truth (read it, don't modify it). For every other category it is "Categories specified here" in `docs/DESIGN.md`: a new category is specified there before it is implemented.
 - Build: `swift build`; packaged app: `scripts/bundle.sh` → `build/Lastre.app`.
-- Every deletion goes through a confirmation dialog. Never delete booted simulators, worktrees with uncommitted changes, or anything outside the script's paths and the repositories folder the user picks in Settings. Worktrees: only with `git worktree remove`.
+- Every deletion goes through a confirmation dialog. Never delete booted simulators, data of running Android emulators, worktrees with uncommitted changes, or anything outside the script's paths, the paths in `docs/DESIGN.md` and the repositories folder the user picks in Settings. Worktrees: only with `git worktree remove`.
 - Types that read metrics or scan the disk don't depend on SwiftUI and have tests (`swift test`).
 - Reducers and dependency clients live in `LastreFeatures` and are tested with `TestStore`.
 - Localized text in the app target uses `bundle: .lastre`, never `.module`: the accessor SwiftPM generates on Xcode 26 can't find the resources in a Homebrew install and crashes the app. CI checks it.
