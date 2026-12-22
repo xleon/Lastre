@@ -162,6 +162,31 @@ import Testing
         }
     }
 
+    // MARK: Disk activity
+
+    @Test func diskNeedsTwoSamplesForARate() async {
+        let samples = [
+            DiskSample(disks: [1: .init(read: 1000, written: 500)], uptimeNanos: 10_000_000_000),
+            DiskSample(disks: [1: .init(read: 5000, written: 1500)], uptimeNanos: 12_000_000_000),
+        ]
+        let store = TestStore(initialState: DiskFeature.State()) { DiskFeature() }
+        await store.send(.sampled(samples[0])) { $0.baseline = samples[0] }
+        await store.send(.sampled(samples[1])) {
+            $0.baseline = samples[1]
+            $0.rate = DiskRate(read: 2000, written: 500)
+            $0.readHistory.append(2000)
+            $0.writeHistory.append(500)
+        }
+    }
+
+    @Test func diskWithoutPhysicalDisksShowsNothing() async {
+        let empty = DiskSample(disks: [:], uptimeNanos: 12_000_000_000)
+        var state = DiskFeature.State()
+        state.baseline = DiskSample(disks: [:], uptimeNanos: 10_000_000_000)
+        let store = TestStore(initialState: state) { DiskFeature() }
+        await store.send(.sampled(empty)) { $0.baseline = empty }
+    }
+
     // MARK: Storage
 
     @Test func storageReadsAtMostEveryThirtySeconds() async {

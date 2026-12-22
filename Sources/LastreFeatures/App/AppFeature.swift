@@ -19,6 +19,7 @@ public struct AppFeature {
         public var network = NetworkFeature.State()
         public var wifi = WiFiFeature.State()
         public var storage = StorageFeature.State()
+        public var disk = DiskFeature.State()
         public var battery = BatteryFeature.State()
         public var topApps = TopAppsFeature.State()
         public var power = PowerFeature.State()
@@ -55,6 +56,7 @@ public struct AppFeature {
         case network(NetworkFeature.Action)
         case wifi(WiFiFeature.Action)
         case storage(StorageFeature.Action)
+        case disk(DiskFeature.Action)
         case battery(BatteryFeature.Action)
         case topApps(TopAppsFeature.Action)
         case power(PowerFeature.Action)
@@ -82,6 +84,7 @@ public struct AppFeature {
         Scope(state: \.network, action: \.network) { NetworkFeature() }
         Scope(state: \.wifi, action: \.wifi) { WiFiFeature() }
         Scope(state: \.storage, action: \.storage) { StorageFeature() }
+        Scope(state: \.disk, action: \.disk) { DiskFeature() }
         Scope(state: \.battery, action: \.battery) { BatteryFeature() }
         Scope(state: \.topApps, action: \.topApps) { TopAppsFeature() }
         Scope(state: \.power, action: \.power) { PowerFeature() }
@@ -124,6 +127,7 @@ public struct AppFeature {
                     visible(state, .network, .send(.network(.tick))),
                     visible(state, .wifi, .send(.wifi(.tick))),
                     visible(state, .storage, .send(.storage(.tick))),
+                    visible(state, .disk, .send(.disk(.tick))),
                     visible(state, .battery, .send(.battery(.tick))),
                     visible(state, .topApps, .send(.topApps(.tick))),
                     visible(state, .power, .send(.power(.tick))),
@@ -149,7 +153,7 @@ public struct AppFeature {
             case .settings(.sampleIntervalChanged):
                 return state.isPopoverOpen ? sampling(state) : .none
 
-            case .settings, .cpu, .gpu, .memory, .network, .wifi, .storage, .battery,
+            case .settings, .cpu, .gpu, .memory, .network, .wifi, .storage, .disk, .battery,
                 .topApps, .power, .developer, .claudeUsage, .codexUsage:
                 return .none
             }
