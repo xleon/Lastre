@@ -81,6 +81,8 @@ public struct ProcessRunner: CommandRunning {
             }
         } catch is CancellationError {
             throw CancellationError()
+        } catch CommandError.timedOut {
+            throw CommandError.timedOut
         } catch {
             throw CommandError.launchFailed(String(describing: error))
         }
@@ -124,7 +126,8 @@ public struct ProcessRunner: CommandRunning {
 
         func launch() throws {
             try lock.withLock {
-                if _state.cancelled || _state.timedOut { throw CancellationError() }
+                if _state.timedOut { throw CommandError.timedOut }
+                if _state.cancelled { throw CancellationError() }
                 try process.run()
                 _state.launched = true
             }
