@@ -45,7 +45,8 @@ import Testing
             bytes: 9, lock: .gitLocked("reason"),
             actions: [.emptyDirectory(URL(filePath: "/a")), .simctl(["delete", "u"]),
                       .gitWorktreeRemove(repo: URL(filePath: "/r"), path: URL(filePath: "/p")),
-                      .removeBuildFolder(repo: URL(filePath: "/r"), path: URL(filePath: "/r/target"))])
+                      .removeBuildFolder(repo: URL(filePath: "/r"), path: URL(filePath: "/r/target")),
+                      .toolCommand(.brewCleanup)])
         let data = try JSONEncoder().encode(item)
         #expect(try JSONDecoder().decode(CleanupItem.self, from: data) == item)
     }

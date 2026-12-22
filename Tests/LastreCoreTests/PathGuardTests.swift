@@ -35,6 +35,22 @@ import Testing
         func cleanup() { try? FileManager.default.removeItem(at: base) }
     }
 
+    @Test func ofCargoOnlyTheExtractedSourcesCanBeEmptied() throws {
+        let sandbox = try Sandbox()
+        defer { sandbox.cleanup() }
+        let cargo = sandbox.home.appending(path: ".cargo")
+        try FileManager.default.createDirectory(
+            at: cargo.appending(path: "registry/src"), withIntermediateDirectories: true)
+        let pathGuard = PathGuard(home: sandbox.home)
+
+        try pathGuard.validate(.emptyDirectory(cargo.appending(path: "registry/src")))
+        for path in ["", "registry", "registry/cache", "registry/index"] {
+            #expect(throws: PathGuard.Violation.self) {
+                try pathGuard.validate(.emptyDirectory(cargo.appending(path: path)))
+            }
+        }
+    }
+
     @Test func removeAcceptsOnlyPathsStrictlyBelowARoot() throws {
         let sandbox = try Sandbox()
         defer { sandbox.cleanup() }

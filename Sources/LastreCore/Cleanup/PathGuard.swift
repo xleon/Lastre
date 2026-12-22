@@ -1,7 +1,7 @@
 import Foundation
 
 /// The allowlist every deletion is checked against. The roots are the exact paths the script
-/// (`dev-disk-cleanup.sh`) touches; anything else throws. Symlinks and `..` are resolved before
+/// (`dev-disk-cleanup.sh`) touches and those `docs/DESIGN.md` specifies; anything else throws. Symlinks and `..` are resolved before
 /// comparing, so a link inside a root that points outside it is rejected.
 public struct PathGuard: Sendable {
     public enum Violation: Error, Equatable, Sendable {
@@ -31,6 +31,8 @@ public struct PathGuard: Sendable {
             developer.appending(path: "Xcode/UserData/Previews"),
             caches.appending(path: "org.carthage.CarthageKit/DerivedData"),
             caches.appending(path: "org.swift.swiftpm"),
+            // Extracted crate sources: Cargo unpacks them again from `registry/cache`.
+            home.appending(path: ".cargo/registry/src"),
         ].map(Self.resolve)
     }
 
@@ -71,6 +73,9 @@ public struct PathGuard: Sendable {
             }
         case let .removeBuildFolder(repo, path):
             try validate(buildFolder: path, of: repo)
+        case .toolCommand:
+            // The closed enum is the allowlist: the action carries no paths or arguments.
+            break
         }
     }
 

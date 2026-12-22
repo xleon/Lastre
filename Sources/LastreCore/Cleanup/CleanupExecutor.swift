@@ -35,11 +35,21 @@ public actor CleanupExecutor {
     private let runner: any CommandRunning
     private let xcode: any XcodeStatus
     private let fileManager = FileManager.default
+    private let home: URL
+    private let locate: @Sendable (ToolCommand) -> URL?
 
     private var isBusy = false
     private var waiters: [CheckedContinuation<Void, Never>] = []
 
-    public init(pathGuard: PathGuard, runner: any CommandRunning = ProcessRunner(), xcode: any XcodeStatus) {
+    public init(
+        pathGuard: PathGuard,
+        runner: any CommandRunning = ProcessRunner(),
+        xcode: any XcodeStatus,
+        home: URL = FileManager.default.homeDirectoryForCurrentUser,
+        locate: (@Sendable (ToolCommand) -> URL?)? = nil
+    ) {
+        self.home = home
+        self.locate = locate ?? { ToolCommand.locate($0, home: home) }
         self.pathGuard = pathGuard
         self.runner = runner
         self.xcode = xcode
@@ -121,6 +131,8 @@ public actor CleanupExecutor {
                 URL(filePath: "/usr/bin/git"), ["-C", repo.path, "worktree", "remove", path.path], timeout: .seconds(120))
         case let .removeBuildFolder(repo, path):
             try await removeBuildFolder(path, of: repo)
+        case let .toolCommand(command):
+            try await run(command)
         }
     }
 
@@ -131,6 +143,26 @@ public actor CleanupExecutor {
         let folder = PathGuard.resolve(path)
         guard try await Git(runner: runner).allowsRemoving(buildFolder: folder, of: repo) else { throw ActionFailed() }
         try fileManager.removeItem(at: folder)
+    }
+
+    private func run(_ command: ToolCommand) async throws {
+        guard let executable = await ToolCommand.offPool(command, locate) else { throw ActionFailed() }
+        var extraArguments: [String] = []
+        var project: URL?
+        if command.needsProject {
+            let folder = fileManager.temporaryDirectory.appending(path: "lastre-\(UUID().uuidString)")
+            try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
+            project = folder
+            extraArguments = ["--cwd", folder.path]
+        }
+        defer { if let project { try? fileManager.removeItem(at: project) } }
+        if let project {
+            try Data("{}".utf8).write(to: project.appending(path: "package.json"))
+        }
+        try await expectSuccess(
+            URL(filePath: "/usr/bin/env"),
+            command.invocation(executable: executable, home: home, extraArguments: extraArguments),
+            timeout: command.timeout)
     }
 
     private func expectSuccess(_ executable: URL, _ arguments: [String], timeout: Duration) async throws {

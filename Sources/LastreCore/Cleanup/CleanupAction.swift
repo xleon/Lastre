@@ -14,4 +14,6 @@ public enum CleanupAction: Codable, Sendable, Hashable {
     /// Removes a build folder git ignores, after asking git again that it is still ignored and holds
     /// nothing tracked.
     case removeBuildFolder(repo: URL, path: URL)
+    /// A package manager's own cache cleaning command, one of a closed list.
+    case toolCommand(ToolCommand)
 }
