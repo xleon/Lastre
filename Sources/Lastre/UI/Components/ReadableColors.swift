@@ -6,6 +6,7 @@ import SwiftUI
 /// variants; dark mode keeps the standard colors.
 extension ShapeStyle where Self == Color {
     static var readableGreen: Color { ReadablePalette.green }
+    static var readableRed: Color { ReadablePalette.red }
     static var readableYellow: Color { ReadablePalette.yellow }
     static var readableOrange: Color { ReadablePalette.orange }
     static var readableMint: Color { ReadablePalette.mint }
@@ -15,6 +16,7 @@ extension ShapeStyle where Self == Color {
 
 private enum ReadablePalette {
     static let green = adaptive(light: (0.141, 0.541, 0.239), dark: .systemGreen)
+    static let red = adaptive(light: (0.914, 0.082, 0.176), dark: .systemRed)
     static let yellow = adaptive(light: (0.631, 0.416, 0.0), dark: .systemYellow)
     static let orange = adaptive(light: (0.788, 0.204, 0.0), dark: .systemOrange)
     static let mint = adaptive(light: (0.047, 0.506, 0.482), dark: .systemMint)

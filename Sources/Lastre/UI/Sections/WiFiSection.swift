@@ -29,7 +29,7 @@ struct WiFiSection: View {
         HStack(spacing: 12) {
             Image(systemName: "wifi")
                 .font(.system(size: 16))
-                .foregroundStyle(.readableGreen)
+                .foregroundStyle(store.snapshot?.isAssociated == false ? .readableRed : .readableGreen)
             Text("Wi-Fi", bundle: .lastre)
                 .font(.headline)
             status
