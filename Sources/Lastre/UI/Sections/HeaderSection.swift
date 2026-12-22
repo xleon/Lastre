@@ -37,21 +37,11 @@ struct HeaderSection: View {
             }
             .overlay {
                 // In the pinned panel, the whole header up to the buttons is the handle to move it,
-                // title, subtitle, thermal pill and margins included; only pin and menu keep their clicks.
+                // title, subtitle, thermal pill and margins included; only pin and settings keep their clicks.
                 if surface == .panel { WindowDragArea().padding(.vertical, -10) }
             }
             pinButton
-            Menu {
-                Button { AppActions.openSettings(openSettings) } label: { Text("Settings", bundle: .lastre) }
-                Button { AppActions.openActivityMonitor() } label: { Text("Activity Monitor", bundle: .lastre) }
-                Divider()
-                Button { AppActions.quit() } label: { Text("Quit", bundle: .lastre) }
-            } label: {
-                Image(systemName: "line.3.horizontal")
-            }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
-            .fixedSize()
+            settingsButton
         }
         .background { WindowReader { hostWindow = $0 } }
     }
@@ -74,6 +64,21 @@ struct HeaderSection: View {
         .buttonStyle(.plain)
         .help(pinned ? Text("Unpin", bundle: .lastre) : Text("Pin", bundle: .lastre))
         .accessibilityLabel(pinned ? Text("Unpin", bundle: .lastre) : Text("Pin", bundle: .lastre))
+    }
+
+    /// Activity Monitor and Quit are in the footer, so there is no menu.
+    private var settingsButton: some View {
+        Button {
+            AppActions.openSettings(openSettings)
+        } label: {
+            Image(systemName: "gearshape")
+                .foregroundStyle(.secondary)
+                .frame(width: 18, height: 18)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(Text("Settings", bundle: .lastre))
+        .accessibilityLabel(Text("Settings", bundle: .lastre))
     }
 
     private func summary(at now: Date) -> String {
