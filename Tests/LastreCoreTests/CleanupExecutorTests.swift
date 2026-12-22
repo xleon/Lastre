@@ -176,6 +176,87 @@ import Testing
         _ = await fixture.executor().clean([category], using: StubScanner()) { progress in seen.withLock { $0.append(progress) } }
         #expect(seen.withLock { $0 } == [CleanupProgress(done: 0, total: 2), CleanupProgress(done: 1, total: 2), CleanupProgress(done: 2, total: 2)])
     }
+
+    // MARK: Build folders
+
+    private func buildFolder(_ path: String, in repo: URL, fixture: GitFixture) async throws -> URL {
+        let folder = repo.appending(path: path)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try fixture.write("{}\n", to: "package.json", in: folder.deletingLastPathComponent())
+        try fixture.write("node_modules/\n", to: ".gitignore", in: repo)
+        try await fixture.git("add", "-A", in: repo)
+        try await fixture.git("commit", "-q", "-m", "package", in: repo)
+        try fixture.write("x\n", to: "dependency", in: folder)
+        return folder
+    }
+
+    private func delete(_ folder: URL, of repo: URL, fixture: GitFixture) async -> CleanupReport {
+        let executor = CleanupExecutor(
+            pathGuard: PathGuard(home: fixture.home, reposFolder: { [root = fixture.root] in root }),
+            runner: GitFixture.runner, xcode: FixedXcode(running: false))
+        let item = Self.item("build", 1, actions: [.removeBuildFolder(repo: repo, path: folder)])
+        return await executor.clean([CleanupCategory(id: "c", isSafe: true, items: [item])], using: StubScanner())
+    }
+
+    @Test func anIgnoredBuildFolderWithBracketsInItsPathIsDeleted() async throws {
+        let fixture = try GitFixture()
+        let repo = try await fixture.repository("app")
+        let folder = try await buildFolder("app/[slug]/node_modules", in: repo, fixture: fixture)
+
+        let report = await delete(folder, of: repo, fixture: fixture)
+
+        #expect(report.succeeded == ["build"])
+        #expect(!FileManager.default.fileExists(atPath: folder.path))
+        #expect(FileManager.default.fileExists(atPath: folder.deletingLastPathComponent().path))
+    }
+
+    @Test func aBuildFolderGitNoLongerIgnoresStays() async throws {
+        let fixture = try GitFixture()
+        let repo = try await fixture.repository("app")
+        let folder = try await buildFolder("node_modules", in: repo, fixture: fixture)
+        try fixture.write("", to: ".gitignore", in: repo)
+
+        let report = await delete(folder, of: repo, fixture: fixture)
+
+        #expect(report.failed == ["build"])
+        #expect(FileManager.default.fileExists(atPath: folder.path))
+    }
+
+    @Test func aBuildFolderWithATrackedFileStays() async throws {
+        let fixture = try GitFixture()
+        let repo = try await fixture.repository("app")
+        let folder = try await buildFolder("node_modules", in: repo, fixture: fixture)
+        try await fixture.git("add", "-f", "node_modules/dependency", in: repo)
+
+        let report = await delete(folder, of: repo, fixture: fixture)
+
+        #expect(report.failed == ["build"])
+        #expect(FileManager.default.fileExists(atPath: folder.path))
+    }
+
+    @Test func aBuildFolderWithAFileTrackedUnderAnotherCaseStays() async throws {
+        let fixture = try GitFixture()
+        let repo = try await fixture.repository("app")
+        let folder = try await buildFolder("app/[slug]/node_modules", in: repo, fixture: fixture)
+        // The index has `Node_Modules`, the disk `node_modules`: the same folder on a case-insensitive disk.
+        let blob = try await fixture.git("hash-object", "-w", "app/[slug]/node_modules/dependency", in: repo)
+        try await fixture.git(
+            "update-index", "--add", "--cacheinfo", "100644,\(blob),app/[slug]/Node_Modules/dependency", in: repo)
+
+        let report = await delete(folder, of: repo, fixture: fixture)
+
+        #expect(report.failed == ["build"])
+        #expect(FileManager.default.fileExists(atPath: folder.appending(path: "dependency").path))
+    }
+
+    @Test func aBuildFolderThatIsAlreadyGoneCountsAsDeleted() async throws {
+        let fixture = try GitFixture()
+        let repo = try await fixture.repository("app")
+        let folder = try await buildFolder("node_modules", in: repo, fixture: fixture)
+        try FileManager.default.removeItem(at: folder)
+
+        #expect(await delete(folder, of: repo, fixture: fixture).succeeded == ["build"])
+    }
 }
 
 final class Locked<Value>: @unchecked Sendable {

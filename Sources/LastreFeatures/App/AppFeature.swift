@@ -137,9 +137,11 @@ public struct AppFeature {
                 return .none
 
             case .settings(.reposFolderChosen):
-                // A new repositories folder changes what the Worktrees row shows: scan it again.
-                guard state.developer.sections[id: WorktreesScanner.scannerID] != nil else { return .none }
-                return .send(.developer(.sections(.element(id: WorktreesScanner.scannerID, action: .refresh))))
+                // A new repositories folder changes what these rows show: scan them again.
+                let ids = [BuildFoldersScanner.scannerID, WorktreesScanner.scannerID]
+                return .merge(ids.filter { state.developer.sections[id: $0] != nil }.map {
+                    .send(.developer(.sections(.element(id: $0, action: .refresh))))
+                })
 
             case .settings(.showMenuBarPercentToggled):
                 return state.isPopoverOpen ? .none : sampling(state)

@@ -119,7 +119,18 @@ public actor CleanupExecutor {
             // Never `--force`: git itself refuses a worktree with changes.
             try await expectSuccess(
                 URL(filePath: "/usr/bin/git"), ["-C", repo.path, "worktree", "remove", path.path], timeout: .seconds(120))
+        case let .removeBuildFolder(repo, path):
+            try await removeBuildFolder(path, of: repo)
         }
+    }
+
+    /// Git confirms, right before deleting, that the folder is still ignored and holds nothing tracked.
+    private func removeBuildFolder(_ path: URL, of repo: URL) async throws {
+        guard fileManager.fileExists(atPath: path.path) else { return }
+        // Resolved once: what git checks is what gets deleted, even if the path is swapped for a symlink meanwhile.
+        let folder = PathGuard.resolve(path)
+        guard try await Git(runner: runner).allowsRemoving(buildFolder: folder, of: repo) else { throw ActionFailed() }
+        try fileManager.removeItem(at: folder)
     }
 
     private func expectSuccess(_ executable: URL, _ arguments: [String], timeout: Duration) async throws {

@@ -11,4 +11,7 @@ public enum CleanupAction: Codable, Sendable, Hashable {
     case simctl([String])
     /// `/usr/bin/git -C <repo> worktree remove <path>`. Never with `--force`.
     case gitWorktreeRemove(repo: URL, path: URL)
+    /// Removes a build folder git ignores, after asking git again that it is still ignored and holds
+    /// nothing tracked.
+    case removeBuildFolder(repo: URL, path: URL)
 }

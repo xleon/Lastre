@@ -14,14 +14,19 @@ public struct AppIdentity: Equatable, Sendable {
 
     /// Resolves a pid through `proc_pidpath`. Falls back to `fallbackName` if the path can't be read.
     public static func resolve(pid: pid_t, fallbackName: String = "") -> AppIdentity {
-        var buffer = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
-        let length = proc_pidpath(pid, &buffer, UInt32(buffer.count))
-        guard length > 0 else {
+        guard let path = executablePath(pid: pid) else {
             return AppIdentity(name: fallbackName.isEmpty ? "\(pid)" : fallbackName, bundlePath: nil)
         }
-        // `length` counts the path's bytes, without the terminating null.
-        let path = String(decoding: buffer.prefix(Int(length)).map { UInt8(bitPattern: $0) }, as: UTF8.self)
         return resolve(executablePath: path)
+    }
+
+    /// The absolute path `proc_pidpath` gives, however the program was launched.
+    static func executablePath(pid: pid_t) -> String? {
+        var buffer = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
+        let length = proc_pidpath(pid, &buffer, UInt32(buffer.count))
+        guard length > 0 else { return nil }
+        // `length` counts the path's bytes, without the terminating null.
+        return String(decoding: buffer.prefix(Int(length)).map { UInt8(bitPattern: $0) }, as: UTF8.self)
     }
 
     /// Pure part of `resolve(pid:)`: a `Code.app/…/Code Helper.app/…/Code Helper` path

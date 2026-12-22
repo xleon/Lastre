@@ -42,13 +42,14 @@ func makeDefaults() -> UserDefaults {
         return store
     }
 
-    @Test func choosingARepositoriesFolderScansTheWorktreesAgain() async throws {
+    @Test(arguments: [WorktreesScanner.scannerID, BuildFoldersScanner.scannerID])
+    func choosingARepositoriesFolderScansItsRowsAgain(id: String) async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         let scans = LockIsolated(0)
         let store = makeStore(clock: TestClock())
-        store.dependencies.cleanup.scannerIDs = { [WorktreesScanner.scannerID] }
+        store.dependencies.cleanup.scannerIDs = { [id] }
         store.dependencies.cleanup.scan = { _ in scans.withValue { $0 += 1 }; return [] }
         store.dependencies.cleanup.saveCache = { _, _ in }
 
@@ -60,7 +61,7 @@ func makeDefaults() -> UserDefaults {
         await store.skipReceivedActions()
         let before = scans.value
         await store.send(.settings(.reposFolderChosen(folder)))
-        await store.receive(\.developer.sections[id: WorktreesScanner.scannerID].refresh)
+        await store.receive(\.developer.sections[id: id].refresh)
         await store.skipReceivedActions()
         #expect(scans.value == before + 1)
     }

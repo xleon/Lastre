@@ -57,6 +57,7 @@ import Testing
             case let .removeDirectory(url): "remove " + url.path
             case let .simctl(arguments): "simctl " + arguments.joined(separator: " ")
             case let .gitWorktreeRemove(repo, path): "worktree \(repo.path) \(path.path)"
+            case let .removeBuildFolder(repo, path): "build \(repo.path) \(path.path)"
             }
         }
     }

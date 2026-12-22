@@ -101,6 +101,23 @@ public struct ProcessReader: Sendable {
         return ProcessSnapshot(time: time, denied: denied, samples: samples)
     }
 
+    /// The executable and working directory of every process whose path can be read: not those that
+    /// ended, nor those whose binary no longer exists.
+    public func runningProcesses() -> [RunningProcess] {
+        allPIDs().compactMap { pid in
+            guard pid > 0, let path = AppIdentity.executablePath(pid: pid) else { return nil }
+            return RunningProcess(executable: URL(filePath: path), workingDirectory: Self.workingDirectory(of: pid))
+        }
+    }
+
+    private static func workingDirectory(of pid: pid_t) -> URL? {
+        var info = proc_vnodepathinfo()
+        let size = Int32(MemoryLayout<proc_vnodepathinfo>.size)
+        guard proc_pidinfo(pid, PROC_PIDVNODEPATHINFO, 0, &info, size) == size else { return nil }
+        let path = withUnsafeBytes(of: info.pvi_cdir.vip_path) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+        return path.isEmpty ? nil : URL(filePath: path, directoryHint: .isDirectory)
+    }
+
     private func allPIDs() -> [pid_t] {
         let needed = proc_listpids(UInt32(PROC_ALL_PIDS), 0, nil, 0)
         guard needed > 0 else { return [] }
