@@ -33,7 +33,7 @@ struct BatterySection: View {
         HStack(spacing: 6) {
             Image(systemName: status.symbolName)
                 .font(.system(size: 16))
-                .foregroundStyle(status.isLow ? .red : .readableGreen)
+                .foregroundStyle(status.isLow ? .readableRed : .readableGreen)
             Text(status.level, format: .percent.precision(.fractionLength(0)))
                 .font(.headline)
                 .monospacedDigit()

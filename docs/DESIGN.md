@@ -40,7 +40,7 @@ Gray subtitle                                 └──────────�
 | GPU | `cube` | red `.red` |
 | Memory | `memorychip` | purple `.purple` |
 | Network | `network` | cyan `.cyan` |
-| Wi-Fi | `wifi` | green `.green` |
+| Wi-Fi | `wifi` | green `.green`, or red when off or not connected |
 | Storage | `internaldrive` | orange `.orange` |
 | Battery | `battery.100` (by level) | green, or red below 20 % |
 | Thermal state (header pill) | colored dot | green, yellow, orange or red by state |
@@ -54,7 +54,7 @@ Gray subtitle                                 └──────────�
 | Claude | no logo; `sparkle` | Claude orange `#D97757` |
 | Codex | no logo; `terminal` | teal `.teal` |
 
-In light mode green, yellow, orange, mint, teal and cyan use the system's darker "Increase contrast" shades, so text, icons and charts in those colors stay readable on the light glass (`ReadableColors.swift`); dark mode uses the standard colors.
+In light mode green, yellow, orange, mint, teal and cyan use the system's darker "Increase contrast" shades, so text, icons and charts in those colors stay readable on the light glass (`ReadableColors.swift`); dark mode uses the standard colors. The Wi-Fi and Battery icons do the same with their red state (`readableRed`); other reds use the standard color.
 
 ### Top to bottom order
 
@@ -67,7 +67,7 @@ Sample copy below is in English, the base language; every string is localized (s
 5. **GPU**: metric row ("16 %", "Device utilization").
 6. **Memory**: row ("69.2 / 96 GB", "Pressure · Normal", with "Normal" in green, "Warning" in yellow and "Critical" in red). Collapsible: stacked App, Wired and Compressed bar, plus Swap and Cached.
 7. **Network**: row ("↓ 129 KB/s", subtitle "↑ 52 KB/s"). Chart with both series (download in solid cyan, upload in cyan at 50 %).
-8. **Wi-Fi**: compact one-line row ("Wi-Fi  −58 dBm / Good", chart and chevron). When open: SSID, channel, noise and transmit rate.
+8. **Wi-Fi**: compact one-line row ("Wi-Fi  −58 dBm / Good", chart and chevron). When open: SSID, channel, noise and transmit rate. The icon is red when Wi-Fi is off or not connected; the status text ("Off", "Not connected") says the same, so color is never the only cue.
 9. **Storage**: title on the left and "608 GB free" in bold on the right; 8 pt orange progress bar with rounded corners; below, "1387 GB used" on the left and "1995 GB total" on the right, in gray.
 10. **Battery** (hidden on a Mac without an internal battery): battery icon + "100 %" + "Plugged in" in gray on the left; "Health 79 %" (the maximum capacity as macOS reports it, orange when macOS recommends service) and a chevron on the right. Collapsible: Condition ("Normal" or "Service recommended", in orange), Maximum capacity and Cycle count ("194 of 1000"), only the rows that have data. Capacity and condition come from `system_profiler SPPowerDataType -json`, cycles from the `AppleSmartBattery` registry entry. The thermal state shows only in the header pill and the menu bar icon.
 11. **Power and temperatures** (collapsed by default): average and maximum for the chip and GPU, fans if any, System power (SMC) and watts for the components whose energy counters move; on an M1 without root, usually only the GPU. Whatever can't be read is not shown.
