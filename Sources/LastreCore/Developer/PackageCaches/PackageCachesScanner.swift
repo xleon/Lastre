@@ -135,7 +135,8 @@ public struct PackageCachesScanner: CleanupScanner {
     // MARK: Revalidation
 
     /// Locks what its tool may be using. Also a Pub item listed as safe whose cache has globally
-    /// activated packages by now, and any folder that has become a symlink.
+    /// activated packages by now, Bun while projects may link into its cache, and any folder that has
+    /// become a symlink.
     public func revalidate(_ items: [CleanupItem]) async -> [CleanupItem.ID: LockReason] {
         var locks: [CleanupItem.ID: LockReason] = [:]
         for item in items {
@@ -153,7 +154,9 @@ public struct PackageCachesScanner: CleanupScanner {
             case Self.cargoID:
                 if isSymlink(cargoSources) { inUse = true } else { inUse = await isRunning("cargo") }
             case Self.npmID: inUse = isSymlink(npmCache)
-            case Self.bunID: inUse = isSymlink(bunCache)
+            // `bun pm cache rm` also deletes `links`, the global virtual store that projects'
+            // `node_modules` point into.
+            case Self.bunID: inUse = isSymlink(bunCache) || hasContents(bunCache.appending(path: "links"))
             default: inUse = false
             }
             if inUse { locks[item.id] = .inUse }
@@ -169,9 +172,13 @@ public struct PackageCachesScanner: CleanupScanner {
 
     // MARK: Helpers
 
-    /// Whether `pub global activate` installed anything. A folder that can't be read counts as if so.
+    /// Whether `pub global activate` installed anything.
     private func hasGlobalPackages() -> Bool {
-        let folder = pubCache.appending(path: "global_packages")
+        hasContents(pubCache.appending(path: "global_packages"))
+    }
+
+    /// Whether the folder exists and isn't empty. One that can't be read counts as if so.
+    private func hasContents(_ folder: URL) -> Bool {
         guard FileManager.default.fileExists(atPath: folder.path) else { return false }
         let children = try? FileManager.default.contentsOfDirectory(
             at: folder, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)

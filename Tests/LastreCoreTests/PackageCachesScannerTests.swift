@@ -167,6 +167,43 @@ import Testing
         #expect(await scanner.revalidate(pub) == ["packages.pub": .inUse])
     }
 
+    @Test func bunIsFreeWithoutLinksOrWithAnEmptyStore() async throws {
+        let fixture = try Fixture(folders: [".bun/install/cache"])
+        defer { fixture.cleanup() }
+        #expect(try await fixture.scanner().scan().flatMap(\.items).map(\.lock) == [nil])
+
+        try fixture.make(".bun/install/cache/links")
+        #expect(try await fixture.scanner().scan().flatMap(\.items).map(\.lock) == [nil])
+    }
+
+    @Test func bunIsLockedWhileTheGlobalStoreHasPackages() async throws {
+        let fixture = try Fixture(folders: [".bun/install/cache/links/react@18.3.1"])
+        defer { fixture.cleanup() }
+        #expect(try await fixture.scanner().scan().flatMap(\.items).map(\.lock) == [.inUse])
+    }
+
+    @Test func anUnreadableGlobalStoreLocksBun() async throws {
+        let fixture = try Fixture(folders: [".bun/install/cache/links"])
+        let links = fixture.home.appending(path: ".bun/install/cache/links")
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: links.path)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: links.path)
+            fixture.cleanup()
+        }
+        #expect(try await fixture.scanner().scan().flatMap(\.items).map(\.lock) == [.inUse])
+    }
+
+    @Test func aGlobalStoreAppearingAfterTheScanLocksBun() async throws {
+        let fixture = try Fixture(folders: [".bun/install/cache"])
+        defer { fixture.cleanup() }
+        let scanner = fixture.scanner()
+        let found = try await scanner.scan().flatMap(\.items)
+        #expect(await scanner.revalidate(found).isEmpty)
+
+        try fixture.make(".bun/install/cache/links/react@18.3.1")
+        #expect(await scanner.revalidate(found) == ["packages.bun": .inUse])
+    }
+
     @Test(arguments: [
         ("uv|uvx", "packages.uv"), ("dart|dartvm|dartaotruntime", "packages.pub"), ("cargo", "packages.cargo"),
     ])

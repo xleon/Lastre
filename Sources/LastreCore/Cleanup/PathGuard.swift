@@ -1,8 +1,9 @@
 import Foundation
 
 /// The allowlist every deletion is checked against. The roots are the exact paths the script
-/// (`dev-disk-cleanup.sh`) touches and those `docs/DESIGN.md` specifies; anything else throws. Symlinks and `..` are resolved before
-/// comparing, so a link inside a root that points outside it is rejected.
+/// (`dev-disk-cleanup.sh`) touches and those `docs/DESIGN.md` specifies; anything else throws.
+/// Symlinks and `..` are resolved before comparing, so a link inside a root that points outside it
+/// is rejected.
 public struct PathGuard: Sendable {
     public enum Violation: Error, Equatable, Sendable {
         case outsideAllowlist(String)
