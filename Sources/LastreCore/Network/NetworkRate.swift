@@ -9,9 +9,7 @@ public enum NetworkRate {
     /// at 0, or at the few bytes of its first moments, while the sent one grows. Even a pure upload receives
     /// its acknowledgements, so less than 1/500 of the bytes sent means the counter is stuck.
     static func countsReceived(_ counters: [InterfaceCounters]) -> Bool {
-        let rx = counters.reduce(UInt64(0)) { $0 &+ $1.rx }
-        let tx = counters.reduce(UInt64(0)) { $0 &+ $1.tx }
-        return tx < 1_000_000 || rx >= tx / 500
+        !counters.contains { $0.tx >= 1_000_000 && $0.rx < $0.tx / 500 }
     }
 
     /// Bytes per second received and sent between two readings. Only interfaces present in both

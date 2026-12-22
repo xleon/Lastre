@@ -7,13 +7,15 @@ import LastreCore
 public struct NetworkFeature {
     @ObservableState
     public struct State: Equatable {
-        /// `nil` until the first delta is available, or if the system doesn't count received bytes.
+        /// `nil` until the first delta is available. From the processes if the interfaces don't count it.
         public internal(set) var down: Double?
         /// `nil` until the first delta is available.
         public internal(set) var up: Double?
         public internal(set) var downHistory = History<Double>()
         public internal(set) var upHistory = History<Double>()
         var baseline: NetworkSample?
+        var processBaseline: ProcessTraffic?
+        var isReadingProcesses = false
 
         public init() {}
     }
@@ -21,6 +23,7 @@ public struct NetworkFeature {
     public enum Action: Equatable {
         case tick
         case sampled(NetworkSample)
+        case processesRead(ProcessTraffic?)
     }
 
     enum CancelID { case read }
@@ -51,10 +54,32 @@ public struct NetworkFeature {
                     state.up = nil
                     return .none
                 }
-                state.down = rate.down
                 state.up = rate.up
-                if let down = rate.down { state.downHistory.append(down) }
                 state.upHistory.append(rate.up)
+                if let down = rate.down {
+                    state.down = down
+                    state.downHistory.append(down)
+                    return .none
+                }
+                // A read can outlast the interval: the next one waits for it instead of cancelling it.
+                guard !state.isReadingProcesses else { return .none }
+                state.isReadingProcesses = true
+                let network = network
+                return .run { send in
+                    await send(.processesRead(await network.processTraffic()))
+                }
+
+            case let .processesRead(traffic):
+                state.isReadingProcesses = false
+                let previous = state.processBaseline
+                state.processBaseline = traffic
+                guard let previous, let traffic,
+                    let down = ProcessTraffic.rate(previous: previous, current: traffic) else {
+                    state.down = nil
+                    return .none
+                }
+                state.down = down
+                state.downHistory.append(down)
                 return .none
             }
         }

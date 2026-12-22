@@ -101,6 +101,67 @@ import Testing
         }
     }
 
+    /// The interface counts nothing received: the download comes from the processes.
+    @Test func networkReadsTheProcessesWhenReceivedBytesAreNotCounted() async {
+        func sample(tx: UInt64, at seconds: UInt64) -> NetworkSample {
+            NetworkSample(counters: [InterfaceCounters(name: "en0", rx: 0, tx: tx)], uptimeNanos: seconds * 1_000_000_000)
+        }
+        let samples = [sample(tx: 5_000_000, at: 10), sample(tx: 5_002_000, at: 12), sample(tx: 5_004_000, at: 14)]
+        let reads = [
+            ProcessTraffic(received: ["a.1": 1000], uptimeNanos: 12_000_000_000),
+            ProcessTraffic(received: ["a.1": 7000], uptimeNanos: 14_000_000_000),
+        ]
+        let sampleIndex = LockIsolated(0)
+        let readIndex = LockIsolated(0)
+        let store = TestStore(initialState: NetworkFeature.State()) {
+            NetworkFeature()
+        } withDependencies: {
+            $0.network.sample = { sampleIndex.withValue { index in defer { index += 1 }; return samples[index] } }
+            $0.network.processTraffic = { readIndex.withValue { index in defer { index += 1 }; return reads[index] } }
+        }
+        await store.send(.tick)
+        await store.receive(\.sampled) { $0.baseline = samples[0] }
+
+        await store.send(.tick)
+        await store.receive(\.sampled) {
+            $0.baseline = samples[1]
+            $0.up = 1000
+            $0.upHistory.append(1000)
+            $0.isReadingProcesses = true
+        }
+        await store.receive(\.processesRead) {
+            $0.isReadingProcesses = false
+            $0.processBaseline = reads[0]
+        }
+
+        await store.send(.tick)
+        await store.receive(\.sampled) {
+            $0.baseline = samples[2]
+            $0.upHistory.append(1000)
+            $0.isReadingProcesses = true
+        }
+        await store.receive(\.processesRead) {
+            $0.isReadingProcesses = false
+            $0.processBaseline = reads[1]
+            $0.down = 3000
+            $0.downHistory.append(3000)
+        }
+    }
+
+    @Test func networkDoesNotStartASecondProcessRead() async {
+        let first = NetworkSample(counters: [InterfaceCounters(name: "en0", rx: 0, tx: 5_000_000)], uptimeNanos: 10_000_000_000)
+        let second = NetworkSample(counters: [InterfaceCounters(name: "en0", rx: 0, tx: 5_002_000)], uptimeNanos: 12_000_000_000)
+        var state = NetworkFeature.State()
+        state.baseline = first
+        state.isReadingProcesses = true
+        let store = TestStore(initialState: state) { NetworkFeature() }
+        await store.send(.sampled(second)) {
+            $0.baseline = second
+            $0.up = 1000
+            $0.upHistory.append(1000)
+        }
+    }
+
     // MARK: Storage
 
     @Test func storageReadsAtMostEveryThirtySeconds() async {

@@ -60,6 +60,12 @@ import Testing
         #expect(rate.down == nil)
     }
 
+    /// What Ethernet received doesn't hide that Wi-Fi isn't counted.
+    @Test func oneStuckInterfaceIsEnough() {
+        #expect(!NetworkRate.countsReceived([iface("en0", 0, 5_000_000), iface("en7", 900_000_000, 5_000_000)]))
+        #expect(NetworkRate.countsReceived([iface("en0", 0, 0), iface("en7", 900_000_000, 5_000_000)]))
+    }
+
     @Test func zeroReceivedWithLittleSentIsZero() throws {
         let rate = try #require(NetworkRate.compute(
             previous: [iface("en0", 0, 0)], current: [iface("en0", 0, 2000)], elapsed: 2))
