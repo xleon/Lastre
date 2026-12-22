@@ -13,6 +13,7 @@ struct PopoverView: View {
     var availableHeight: CGFloat?
     @State private var contentHeight: CGFloat = 400
     @State private var headerHeight: CGFloat = 0
+    @State private var footerHeight: CGFloat = 0
     @Environment(\.colorScheme) private var colorScheme
 
     private var maxHeight: CGFloat {
@@ -26,7 +27,9 @@ struct PopoverView: View {
     /// The header stays above the scroll view, always in sight: in the pinned panel it's the handle to
     /// move the window.
     private var showsHeader: Bool { visibleSections.first == .header }
-    private var scrolledSections: [SectionID] { visibleSections.filter { $0 != .header } }
+    /// The footer stays below it, so Activity Monitor and Quit are always at hand.
+    private var showsFooter: Bool { visibleSections.last == .footer }
+    private var scrolledSections: [SectionID] { visibleSections.filter { $0 != .header && $0 != .footer } }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -42,6 +45,15 @@ struct PopoverView: View {
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
             }
             scrolledContent
+            if showsFooter {
+                VStack(spacing: 0) {
+                    SectionDivider()
+                    section(.footer)
+                        .padding(.vertical, 10)
+                }
+                .padding(.horizontal, 16)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { footerHeight = $0 }
+            }
         }
         // The popover opens with focus on its first control; without this, macOS rings it.
         .focusEffectDisabled()
@@ -63,7 +75,7 @@ struct PopoverView: View {
     }
 
     private var totalHeight: CGFloat {
-        (showsHeader ? headerHeight : 0) + contentHeight
+        (showsHeader ? headerHeight : 0) + contentHeight + (showsFooter ? footerHeight : 0)
     }
 
     private var scrolledContent: some View {

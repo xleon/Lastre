@@ -16,7 +16,7 @@ Symbol `waveform.path.ecg`; Settings can add the CPU % (off by default) in monos
 
 ## Popover
 
-- `MenuBarExtra` with `.menuBarExtraStyle(.window)`. Fixed width **360 pt**; height follows the content, up to 85 % of the screen, scrolling beyond that. The popover stays hanging from the menu bar while sections open and close. The header stays fixed above the scrolling sections, and there is no scroll bar (scroll with the trackpad or the wheel): a classic one would take width from the content and make it jump.
+- `MenuBarExtra` with `.menuBarExtraStyle(.window)`. Fixed width **360 pt**; height follows the content, up to 85 % of the screen, scrolling beyond that. The popover stays hanging from the menu bar while sections open and close. The header stays fixed above the scrolling sections and the footer below them, and there is no scroll bar (scroll with the trackpad or the wheel): a classic one would take width from the content and make it jump.
 - Background `.ultraThinMaterial` (glass, follows the system light or dark mode). In light mode a white layer at 65 % goes over the glass, so a dark desktop or window behind it doesn't turn the popover gray and the text keeps its contrast. System corner radius.
 - 16 pt side margins. Sections are separated by a low-opacity `Divider`, with no cards or boxes.
 
@@ -75,7 +75,7 @@ Sample copy below is in English, the base language; every string is localized (s
 12. **Power and temperatures** (collapsed by default): average and maximum for the chip and GPU, fans if any, System power (SMC) and watts for the components whose energy counters move; on an M1 without root, usually only the GPU. Whatever can't be read is not shown.
 13. **Development** (see below).
 14. **Top apps** (collapsed by default): a segmented picker (CPU | Memory) and the top 5 with icon, name and value on the right. CPU is a share of the whole CPU (0–100 %, all cores), the same scale as the CPU section.
-15. **Footer**: "↗ Activity Monitor" on the left and "Quit" on the right, `.secondary`, borderless buttons.
+15. **Footer**: "↗ Activity Monitor" on the left and "Quit" on the right, `.secondary`, borderless buttons. Always in sight: it doesn't scroll with the sections.
 
 ### Development block
 
