@@ -92,16 +92,27 @@ func makeDefaults() -> UserDefaults {
     @Test func slowsDownAndOnlyTicksTheCPUWhileClosed() async {
         let clock = TestClock()
         let store = makeStore(clock: clock)
+        let reads = LockIsolated(0)
+        store.dependencies.cpu.read = {
+            reads.withValue { $0 += 1 }
+            return CPUSample(ticks: [], load: LoadAverage(one: 0, five: 0, fifteen: 0))
+        }
         await store.send(.popoverVisibilityChanged(true)) { $0.isPopoverOpen = true }
         await store.receive(\.tick)
         await store.send(.popoverVisibilityChanged(false)) { $0.isPopoverOpen = false }
         await store.receive(\.tick)
         await store.receive(\.cpu.tick)
+        await store.receive(\.cpu.sampled)
+        let before = reads.value
 
-        // The closed interval is 2 s: the next tick is not due after 1 s but after 2.
-        await clock.advance(by: .seconds(2))
+        // The closed interval is 5 s: the next tick is not due after 4 s but after 5.
+        await clock.advance(by: .seconds(4))
+        #expect(reads.value == before)
+        await clock.advance(by: .seconds(1))
         await store.receive(\.tick)
         await store.receive(\.cpu.tick)
+        await store.receive(\.cpu.sampled)
+        #expect(reads.value == before + 1)
     }
 
     @Test func closedTicksDoNotReachTheOtherSections() async {

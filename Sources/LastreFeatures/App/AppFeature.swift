@@ -9,7 +9,7 @@ public struct AppFeature {
         public internal(set) var isPopoverOpen = false
         public internal(set) var thermal: ThermalLevel = .nominal
         public var openInterval: Duration { .seconds(settings.effectiveInterval) }
-        public var closedInterval: Duration = .seconds(2)
+        public var closedInterval: Duration = .seconds(5)
 
         public var settings = SettingsFeature.State()
 
