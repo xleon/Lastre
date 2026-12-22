@@ -18,8 +18,9 @@ extension SharedReaderKey where Self == AppStorageKey<Bool>.Default {
 }
 
 extension SharedReaderKey where Self == AppStorageKey<Bool>.Default {
-    /// Whether the menu bar item shows the CPU percentage next to the symbol.
-    public static var showsMenuBarPercent: Self { Self[.appStorage("showsMenuBarPercent"), default: true] }
+    /// Whether the menu bar item shows the CPU percentage next to the symbol. Off by default: with it
+    /// on, the CPU is also sampled while the popover is closed.
+    public static var showsMenuBarPercent: Self { Self[.appStorage("showsMenuBarPercent"), default: false] }
 }
 
 extension SharedReaderKey where Self == AppStorageKey<Int>.Default {

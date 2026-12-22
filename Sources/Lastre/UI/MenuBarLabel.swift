@@ -4,7 +4,7 @@ import LastreCore
 import LastreFeatures
 import SwiftUI
 
-/// Menu bar icon: the activity symbol plus the CPU percentage, unless Settings hides it. At the Serious and Critical thermal
+/// Menu bar icon: the activity symbol, plus the CPU percentage if Settings turns it on. At the Serious and Critical thermal
 /// states the symbol is drawn in orange or red (see "Menu bar icon" in docs/DESIGN.md).
 ///
 /// Both are drawn into one image. The menu bar shows only a label's first image, and it draws a

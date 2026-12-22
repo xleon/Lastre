@@ -78,7 +78,7 @@ func makeDefaults() -> UserDefaults {
         await clock.advance(by: .seconds(2))
         await store.receive(\.tick)
         await store.send(.popoverVisibilityChanged(false)) { $0.isPopoverOpen = false }
-        await store.skipReceivedActions()
+        await store.skipReceivedActions(strict: false)
     }
 
     @Test func openingThePopoverRefreshesTheDevelopmentBlock() async {
@@ -86,12 +86,14 @@ func makeDefaults() -> UserDefaults {
         await store.send(.popoverVisibilityChanged(true)) { $0.isPopoverOpen = true }
         await store.receive(\.developer.popoverOpened)
         await store.send(.popoverVisibilityChanged(false)) { $0.isPopoverOpen = false }
-        await store.skipReceivedActions()
+        await store.skipReceivedActions(strict: false)
     }
 
     @Test func slowsDownAndOnlyTicksTheCPUWhileClosed() async {
         let clock = TestClock()
-        let store = makeStore(clock: clock)
+        let defaults = makeDefaults()
+        defaults.set(true, forKey: "showsMenuBarPercent")
+        let store = makeStore(clock: clock, defaults: defaults)
         let reads = LockIsolated(0)
         store.dependencies.cpu.read = {
             reads.withValue { $0 += 1 }
@@ -115,7 +117,7 @@ func makeDefaults() -> UserDefaults {
         #expect(reads.value == before + 1)
     }
 
-    @Test func hidingThePercentageStopsSamplingWhileClosed() async {
+    @Test func theCPUIsOnlySampledWhileClosedIfThePercentageIsShown() async {
         let clock = TestClock()
         let store = makeStore(clock: clock)
         let reads = LockIsolated(0)
@@ -123,30 +125,31 @@ func makeDefaults() -> UserDefaults {
             reads.withValue { $0 += 1 }
             return CPUSample(ticks: [], load: LoadAverage(one: 0, five: 0, fifteen: 0))
         }
+        // Hidden by default: nothing is read until the popover opens.
         await store.send(.appLaunched)
-        await store.receive(\.cpu.sampled)
-        await store.send(.settings(.showMenuBarPercentToggled(false)))
-        let hidden = reads.value
         await clock.advance(by: .seconds(20))
-        #expect(reads.value == hidden)
+        #expect(reads.value == 0)
 
-        // The popover still samples, and closing it stops the sampling again.
         await store.send(.popoverVisibilityChanged(true)) { $0.isPopoverOpen = true }
         await store.receive(\.cpu.sampled)
-        #expect(reads.value == hidden + 1)
+        #expect(reads.value == 1)
         await store.send(.popoverVisibilityChanged(false)) { $0.isPopoverOpen = false }
         await clock.advance(by: .seconds(20))
-        #expect(reads.value == hidden + 1)
+        #expect(reads.value == 1)
 
-        // Showing the percentage again reads the CPU at once.
+        // Showing the percentage reads the CPU at once; hiding it stops the sampling.
         await store.send(.settings(.showMenuBarPercentToggled(true)))
         await store.receive(\.cpu.sampled)
-        #expect(reads.value == hidden + 2)
+        #expect(reads.value == 2)
+        await store.send(.settings(.showMenuBarPercentToggled(false)))
+        await clock.advance(by: .seconds(20))
+        #expect(reads.value == 2)
     }
 
     @Test func closedTicksDoNotReachTheOtherSections() async {
         let clock = TestClock()
         let defaults = makeDefaults()
+        defaults.set(true, forKey: "showsMenuBarPercent")
         let state = withDependencies { $0.defaultAppStorage = defaults } operation: { AppFeature.State() }
         let store = TestStore(initialState: state) {
             AppFeature()
@@ -219,7 +222,7 @@ func makeDefaults() -> UserDefaults {
         await store.receive(\.claudeUsage.fetched)
         #expect(store.state.shows(.claude))
         await store.send(.popoverVisibilityChanged(false)) { $0.isPopoverOpen = false }
-        await store.skipReceivedActions()
+        await store.skipReceivedActions(strict: false)
     }
 
     @Test func codexIsHiddenWhenNotInstalledAndShowsOnceItHasWindows() async {
@@ -242,7 +245,7 @@ func makeDefaults() -> UserDefaults {
         await store.receive(\.codexUsage.fetched)
         #expect(store.state.shows(.codex))
         await store.send(.popoverVisibilityChanged(false)) { $0.isPopoverOpen = false }
-        await store.skipReceivedActions()
+        await store.skipReceivedActions(strict: false)
     }
 
     @Test func codexIsNotReadWhileItsSectionIsOff() async {
@@ -306,6 +309,7 @@ func makeDefaults() -> UserDefaults {
         let (gate, release) = AsyncStream.makeStream(of: Void.self)
         let hidden = SectionID.allCases.filter { $0.isHideable && $0 != .memory }.map(\.rawValue)
         defaults.set(hidden, forKey: "hiddenSections")
+        defaults.set(true, forKey: "showsMenuBarPercent")
         let state = withDependencies { $0.defaultAppStorage = defaults } operation: { AppFeature.State() }
         let store = TestStore(initialState: state) {
             AppFeature()
@@ -354,6 +358,6 @@ func makeDefaults() -> UserDefaults {
         await clock.advance(by: .seconds(1))
         await store.receive(\.tick)
         await store.send(.popoverVisibilityChanged(false))
-        await store.skipReceivedActions()
+        await store.skipReceivedActions(strict: false)
     }
 }

@@ -12,7 +12,7 @@ macOS menu bar app: system monitor plus cleanup of development "dead weight" (si
 
 ## Menu bar icon
 
-Symbol `waveform.path.ecg` + CPU % in monospaced digits (`32%`), always as wide as `100%` (shorter values are padded with figure spaces): the popover opens centered under the item, so an item that changed width would slide it sideways. If the thermal state is Serious or Critical, the symbol turns orange or red. Settings can hide the percentage, which leaves only the symbol.
+Symbol `waveform.path.ecg`; Settings can add the CPU % (off by default) in monospaced digits (`32%`), always as wide as `100%` (shorter values are padded with figure spaces): the popover opens centered under the item, so an item that changed width would slide it sideways. If the thermal state is Serious or Critical, the symbol turns orange or red.
 
 ## Popover
 
@@ -112,11 +112,11 @@ Header "CODEX", same layout as Claude's, in teal `.teal`. The windows come from 
 
 ### Settings
 
-A grouped form, about 420 pt wide: General (Open at login; Language, "System language" or one of the eight languages, each by its own name; when the app runs from the Homebrew formula's keg, the toggle is disabled with a note pointing to `brew services start lastre`, because its own login item would point at the versioned Cellar path that `brew upgrade` removes; in that install only, below it, "Show in Spotlight and Launchpad", on by default, with a note: it keeps `~/Applications/Lastre.app`, a launcher that opens the stable `opt` path, which the app makes at launch when it is missing, since the formula can't write outside Homebrew's prefix; switched off, the launcher is removed and not made again; another app at that path is never touched, and the note says so; "Show CPU percentage in the menu bar", on by default), Sampling interval (1, 2 or 5 s), Repositories folder and Sections (one toggle per section; the header and footer can't be hidden). At the very end, the app version in small grey text ("Lastre 0.1.0"; "Lastre (development build)" when there is no bundle). On first launch, if no repositories folder is set, Lastre asks for it once with a folder picker; if cancelled, the Worktrees row offers to choose it in Settings.
+A grouped form, about 420 pt wide: General (Open at login; Language, "System language" or one of the eight languages, each by its own name; when the app runs from the Homebrew formula's keg, the toggle is disabled with a note pointing to `brew services start lastre`, because its own login item would point at the versioned Cellar path that `brew upgrade` removes; in that install only, below it, "Show in Spotlight and Launchpad", on by default, with a note: it keeps `~/Applications/Lastre.app`, a launcher that opens the stable `opt` path, which the app makes at launch when it is missing, since the formula can't write outside Homebrew's prefix; switched off, the launcher is removed and not made again; another app at that path is never touched, and the note says so; "Show CPU percentage in the menu bar", off by default), Sampling interval (1, 2 or 5 s), Repositories folder and Sections (one toggle per section; the header and footer can't be hidden). At the very end, the app version in small grey text ("Lastre 0.1.0"; "Lastre (development build)" when there is no bundle). On first launch, if no repositories folder is set, Lastre asks for it once with a folder picker; if cancelled, the Worktrees row offers to choose it in Settings.
 
 ## Behavior
 
-- Metrics are sampled every 2 s (configurable: 1, 2 or 5 s) only while the popover is open; while it is closed, only the CPU for the icon (every 5 s), or nothing if Settings hides the percentage.
+- Metrics are sampled every 2 s (configurable: 1, 2 or 5 s) only while the popover is open; while it is closed, nothing, or only the CPU for the icon (every 5 s) if Settings shows the percentage.
 - Battery health is read at launch and then at most once an hour while the popover is open.
 - Development block sizes are computed in the background: when the popover opens if the cache is older than 10 min, and with the refresh button. The cache is stored on disk (`~/Library/Caches/Lastre`).
 - Formats: `ByteCountFormatter` (decimal bytes, like Finder; the exception is memory, both the installed RAM in the header and the Memory section, which use `.countStyle = .memory` so a 16 GB Mac reads "16 GB" and not "17.18 GB", and "69.2 / 96 GB" adds up), numbers with the system's regional settings.

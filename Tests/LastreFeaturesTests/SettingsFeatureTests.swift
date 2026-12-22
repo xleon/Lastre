@@ -122,12 +122,12 @@ import Testing
         #expect(start.value == folder.standardizedFileURL)
     }
 
-    @Test func theMenuBarPercentageIsShownByDefaultAndPersisted() async {
+    @Test func theMenuBarPercentageIsHiddenByDefaultAndPersisted() async {
         let defaults = makeDefaults()
         let store = makeStore(defaults: defaults)
-        #expect(store.state.showsMenuBarPercent)
-        await store.send(.showMenuBarPercentToggled(false)) { $0.$showsMenuBarPercent.withLock { $0 = false } }
-        #expect(defaults.object(forKey: "showsMenuBarPercent") as? Bool == false)
+        #expect(!store.state.showsMenuBarPercent)
+        await store.send(.showMenuBarPercentToggled(true)) { $0.$showsMenuBarPercent.withLock { $0 = true } }
+        #expect(defaults.object(forKey: "showsMenuBarPercent") as? Bool == true)
     }
 
     @Test func intervalAndSectionVisibilityArePersisted() async {
