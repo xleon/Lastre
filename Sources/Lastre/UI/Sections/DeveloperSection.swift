@@ -21,8 +21,7 @@ struct DeveloperSection: View {
                     Button {
                         store.send(.refreshTapped)
                     } label: {
-                        SpinningImage(systemName: "arrow.clockwise", isSpinning: store.isScanning)
-                            .font(.caption.weight(.semibold))
+                        SpinningSymbol(systemName: "arrow.clockwise", isSpinning: store.isScanning)
                     }
                     .buttonStyle(.borderless)
                     .foregroundStyle(.secondary)
@@ -71,24 +70,5 @@ struct DeveloperSection: View {
 
     private static func bytes(_ value: Int64) -> String {
         ByteCountFormatter.string(fromByteCount: value, countStyle: .file)
-    }
-}
-
-/// An SF Symbol that turns while `isSpinning`.
-private struct SpinningImage: View {
-    let systemName: String
-    let isSpinning: Bool
-    @State private var angle = 0.0
-
-    var body: some View {
-        Image(systemName: systemName)
-            .rotationEffect(.degrees(angle))
-            .onChange(of: isSpinning, initial: true) { _, spinning in
-                if spinning {
-                    withAnimation(.linear(duration: 1).repeatForever(autoreverses: false)) { angle = 360 }
-                } else {
-                    withAnimation(.linear(duration: 0)) { angle = 0 }
-                }
-            }
     }
 }
