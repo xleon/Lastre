@@ -9,7 +9,7 @@ public enum SpotlightLauncherIssue: Equatable, Sendable {
     case failed(String)
 }
 
-/// The Settings window: open at login, the Spotlight launcher, language, sampling interval, repositories
+/// The Settings window: the Spotlight launcher, language, sampling interval, repositories
 /// folder and visible sections.
 @Reducer
 public struct SettingsFeature {
@@ -22,8 +22,6 @@ public struct SettingsFeature {
         @Shared(.showsInSpotlight) public var showsInSpotlight: Bool
         @Shared(.showsMenuBarPercent) public var showsMenuBarPercent: Bool
 
-        public internal(set) var loginItem: LoginItemStatus = .disabled
-        public internal(set) var loginItemError: String?
         /// Only a Homebrew install has a launcher: elsewhere the app is already where Spotlight looks.
         public internal(set) var spotlightLauncherAvailable = false
         public internal(set) var spotlightLauncherIssue: SpotlightLauncherIssue?
@@ -52,8 +50,6 @@ public struct SettingsFeature {
     public enum Action: Equatable {
         case didFinishLaunching
         case onAppear
-        case openAtLoginToggled(Bool)
-        case openLoginItemsTapped
         case showInSpotlightToggled(Bool)
         case languageChanged(AppLanguage)
         case showMenuBarPercentToggled(Bool)
@@ -63,7 +59,6 @@ public struct SettingsFeature {
         case reposFolderChosen(URL?)
     }
 
-    @Dependency(\.loginItem) var loginItem
     @Dependency(\.folderPicker) var folderPicker
     @Dependency(\.language) var language
     @Dependency(\.spotlightLauncher) var spotlightLauncher
@@ -89,26 +84,10 @@ public struct SettingsFeature {
 
             case .onAppear:
                 state.language = language.current()
-                state.loginItem = loginItem.status()
-                state.loginItemError = nil
                 state.spotlightLauncherAvailable = spotlightLauncher.isAvailable()
                 if let folder = state.reposFolder {
                     state.folderIssue = ReposFolderValidator.validate(folder)
                 }
-                return .none
-
-            case let .openAtLoginToggled(isOn):
-                do {
-                    if isOn { try loginItem.register() } else { try loginItem.unregister() }
-                    state.loginItemError = nil
-                } catch {
-                    state.loginItemError = error.localizedDescription
-                }
-                state.loginItem = loginItem.status()
-                return .none
-
-            case .openLoginItemsTapped:
-                loginItem.openSystemSettings()
                 return .none
 
             case let .showInSpotlightToggled(isOn):
