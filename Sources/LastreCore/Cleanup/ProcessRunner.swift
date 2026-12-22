@@ -27,6 +27,8 @@ public protocol CommandRunning: Sendable {
 public struct ProcessRunner: CommandRunning {
     /// Variables set on top of the app's own environment (e.g. a `PATH` for the child).
     public var environment: [String: String]
+    /// Runs right before each launch, once the timeout is counting. Only tests set it.
+    var willLaunch: @Sendable () -> Void = {}
 
     public init(environment: [String: String] = [:]) {
         self.environment = environment
@@ -65,6 +67,7 @@ public struct ProcessRunner: CommandRunning {
             try await withTaskCancellationHandler {
                 try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
                     process.terminationHandler = { _ in continuation.resume() }
+                    willLaunch()
                     do {
                         try control.launch()
                         // The parent's copies of the write ends would keep the readers waiting for EOF.

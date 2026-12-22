@@ -5,6 +5,12 @@ import Testing
 @Suite struct ProcessRunnerTests {
     let runner = ProcessRunner()
 
+    // The limits below only tell a process that was killed, or an output that was read, from one that
+    // was stuck: the whole suite runs in parallel and can hold up a CI runner's few cores for half a
+    // minute. So the children live for much longer than the limit, and the limit is far above that.
+    private static let childLifetime = "300"
+    private static let limit: Duration = .seconds(120)
+
     @Test func capturesOutputAndStatus() async throws {
         let result = try await runner.run(URL(filePath: "/bin/echo"), ["hello"], timeout: .seconds(30))
         #expect(result == CommandResult(status: 0, stdout: "hello\n", stderr: ""))
@@ -14,41 +20,38 @@ import Testing
 
     @Test func drainsLargeOutput() async throws {
         let result = try await runner.run(
-            URL(filePath: "/bin/sh"), ["-c", "yes 0123456789 | head -c 2000000"], timeout: .seconds(20))
+            URL(filePath: "/bin/sh"), ["-c", "yes 0123456789 | head -c 2000000"], timeout: Self.limit)
         #expect(result.stdout.utf8.count == 2_000_000)
     }
-
-    // The time limits below only tell a killed process from one that ran to the end: the suites that
-    // run git in parallel can saturate a CI runner's few cores and slow every launch by seconds.
 
     @Test func timeoutKillsTheProcess() async {
         let clock = ContinuousClock()
         let start = clock.now
         await #expect(throws: CommandError.timedOut) {
-            _ = try await runner.run(URL(filePath: "/bin/sleep"), ["60"], timeout: .milliseconds(200))
+            _ = try await runner.run(URL(filePath: "/bin/sleep"), [Self.childLifetime], timeout: .milliseconds(200))
         }
-        #expect(clock.now - start < .seconds(20))
+        #expect(clock.now - start < Self.limit)
     }
 
-    /// A zero timeout fires before the launch on some tries and after it on others; either way the
-    /// caller has to see a timeout, never a cancellation.
+    /// The launch waits until the timeout has had time to fire: the caller has to see a timeout, never
+    /// a cancellation.
     @Test func timeoutBeforeLaunchIsStillATimeout() async {
-        for _ in 0..<3000 {
-            await #expect(throws: CommandError.timedOut) {
-                _ = try await runner.run(URL(filePath: "/bin/sleep"), ["60"], timeout: .zero)
-            }
+        var runner = runner
+        runner.willLaunch = { Thread.sleep(forTimeInterval: 0.2) }
+        await #expect(throws: CommandError.timedOut) {
+            _ = try await runner.run(URL(filePath: "/bin/sleep"), [Self.childLifetime], timeout: .zero)
         }
     }
 
     @Test func cancellationStopsTheProcess() async {
         let runner = runner
-        let task = Task { try await runner.run(URL(filePath: "/bin/sleep"), ["60"], timeout: .seconds(120)) }
+        let task = Task { try await runner.run(URL(filePath: "/bin/sleep"), [Self.childLifetime], timeout: .seconds(600)) }
         try? await Task.sleep(for: .milliseconds(200))
         let clock = ContinuousClock()
         let start = clock.now
         task.cancel()
         await #expect(throws: CancellationError.self) { _ = try await task.value }
-        #expect(clock.now - start < .seconds(20))
+        #expect(clock.now - start < Self.limit)
     }
 
     /// Many children blocked at once (as when the scanners run git in parallel) must not hold up the
@@ -59,21 +62,21 @@ import Testing
         let blockers = Task {
             await withTaskGroup(of: Void.self) { group in
                 for _ in 0..<64 {
-                    group.addTask { _ = try? await runner.run(URL(filePath: "/bin/sleep"), ["60"], timeout: .seconds(120)) }
+                    group.addTask { _ = try? await runner.run(URL(filePath: "/bin/sleep"), [Self.childLifetime], timeout: .seconds(600)) }
                 }
             }
         }
         defer { blockers.cancel() }
         try await Task.sleep(for: .milliseconds(300))
 
-        let result = try await runner.run(URL(filePath: "/bin/echo"), ["hello"], timeout: .seconds(20))
+        let result = try await runner.run(URL(filePath: "/bin/echo"), ["hello"], timeout: Self.limit)
         #expect(result.stdout == "hello\n")
         let clock = ContinuousClock()
         let start = clock.now
         await #expect(throws: CommandError.timedOut) {
-            _ = try await runner.run(URL(filePath: "/bin/sleep"), ["60"], timeout: .milliseconds(200))
+            _ = try await runner.run(URL(filePath: "/bin/sleep"), [Self.childLifetime], timeout: .milliseconds(200))
         }
-        #expect(clock.now - start < .seconds(20))
+        #expect(clock.now - start < Self.limit)
     }
 
     @Test func missingExecutableFailsToLaunch() async {
