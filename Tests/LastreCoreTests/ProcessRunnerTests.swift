@@ -30,6 +30,16 @@ import Testing
         #expect(clock.now - start < .seconds(20))
     }
 
+    /// A zero timeout fires before the launch on some tries and after it on others; either way the
+    /// caller has to see a timeout, never a cancellation.
+    @Test func timeoutBeforeLaunchIsStillATimeout() async {
+        for _ in 0..<3000 {
+            await #expect(throws: CommandError.timedOut) {
+                _ = try await runner.run(URL(filePath: "/bin/sleep"), ["60"], timeout: .zero)
+            }
+        }
+    }
+
     @Test func cancellationStopsTheProcess() async {
         let runner = runner
         let task = Task { try await runner.run(URL(filePath: "/bin/sleep"), ["60"], timeout: .seconds(120)) }
