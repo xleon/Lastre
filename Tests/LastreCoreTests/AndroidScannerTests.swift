@@ -292,6 +292,36 @@ import Testing
         #expect(Self.items(categories).map(\.lock) == [.emulatorRunning, .emulatorRunning])
     }
 
+    @Test func theRunningEmulatorIsMatchedIgnoringCase() async throws {
+        let sandbox = try Sandbox()
+        defer { sandbox.cleanup() }
+        try sandbox.avd("Pixel_9", image: "android-36")
+        try sandbox.avd("other", image: "android-36")
+        let scanner = sandbox.scanner()
+        let items = Self.items(try await scanner.scan())
+        for line in ["12 qemu-system-aarch64 -avd pixel_9", "12 qemu-system-aarch64 @PIXEL_9"] {
+            sandbox.runner.setEmulators(line)
+            let categories = try await sandbox.scan()
+            #expect(Self.lock(categories, "Phone Pixel_9") == .emulatorRunning)
+            #expect(Self.lock(categories, "Phone other") == nil)
+            let locks = await scanner.revalidate(items)
+            #expect(items.filter { locks[$0.id] == .emulatorRunning }.map(\.name) == [.verbatim("Phone Pixel_9")])
+        }
+    }
+
+    @Test func everySnapshotIsLockedWhenTheRunningEmulatorHasNoINI() async throws {
+        let sandbox = try Sandbox()
+        defer { sandbox.cleanup() }
+        try sandbox.avd("a", image: "android-36")
+        try sandbox.avd("b", image: "android-36")
+        let scanner = sandbox.scanner()
+        let items = Self.items(try await scanner.scan())
+        sandbox.runner.setEmulators("12 qemu-system-aarch64 -avd stranger")
+        #expect(Self.items(try await sandbox.scan()).map(\.lock) == [.emulatorRunning, .emulatorRunning])
+        let locks = await scanner.revalidate(items)
+        #expect(items.map { locks[$0.id] } == [.emulatorRunning, .emulatorRunning])
+    }
+
     @Test func aFailingPgrepLocksEverythingThatDependsOnIt() async throws {
         let sandbox = try Sandbox()
         defer { sandbox.cleanup() }

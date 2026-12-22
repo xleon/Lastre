@@ -41,7 +41,7 @@ public struct AndroidScanner: CleanupScanner {
     public func scan() async throws -> [CleanupCategory] {
         let paths = AndroidPaths(home: home)
         let avds = readAVDs(paths)
-        let running = await runningEmulators()
+        let running = await runningEmulators(known: avds.knownIDs)
         let gradleLock: LockReason? = await isGradleRunning() ? .inUse : nil
 
         var snapshots: [CleanupItem] = []
@@ -128,7 +128,7 @@ public struct AndroidScanner: CleanupScanner {
     public func revalidate(_ items: [CleanupItem]) async -> [CleanupItem.ID: LockReason] {
         let paths = AndroidPaths(home: home)
         let avds = readAVDs(paths)
-        let running = await runningEmulators()
+        let running = await runningEmulators(known: avds.knownIDs)
         let gradleRunning = await isGradleRunning()
 
         var locks: [CleanupItem.ID: LockReason] = [:]
@@ -164,6 +164,8 @@ public struct AndroidScanner: CleanupScanner {
     private struct AVDs {
         /// Those whose folder is directly in `~/.android/avd`: the only ones whose snapshot is offered.
         var listed: [AVD] = []
+        /// The name of every `.ini`, lowercased.
+        var knownIDs: Set<String> = []
         /// The paths of the system images some AVD uses, resolved, or nil when that can't be known.
         var usedImages: Set<String>?
 
@@ -190,6 +192,8 @@ public struct AndroidScanner: CleanupScanner {
         }
 
         for ini in entries where ini.pathExtension == "ini" {
+            let id = ini.deletingPathExtension().lastPathComponent
+            avds.knownIDs.insert(id.lowercased())
             guard let path = Self.properties(of: ini)?["path"], !path.isEmpty else {
                 known = false
                 continue
@@ -211,7 +215,6 @@ public struct AndroidScanner: CleanupScanner {
             guard resolved.pathExtension == "avd",
                   resolved.deletingLastPathComponent().path == paths.avd.path
             else { continue }
-            let id = ini.deletingPathExtension().lastPathComponent
             let displayName = config?["avd.ini.displayname"].flatMap { $0.isEmpty ? nil : $0 }
             avds.listed.append(AVD(id: id, name: displayName ?? id, folder: resolved))
         }
@@ -312,20 +315,21 @@ public struct AndroidScanner: CleanupScanner {
     // MARK: Processes
 
     private enum RunningEmulators {
+        /// Lowercased ids: the default macOS volume ignores case, so `-avd pixel` starts `Pixel`.
         case only(Set<String>)
-        /// `pgrep` failed, or an emulator's AVD can't be read from its command line.
+        /// `pgrep` failed, or an emulator's AVD can't be read from its command line or has no `.ini`.
         case unknown
 
         func includes(anyOf ids: Set<String>) -> Bool {
             switch self {
-            case let .only(running): !running.isDisjoint(with: ids)
+            case let .only(running): ids.contains { running.contains($0.lowercased()) }
             case .unknown: true
             }
         }
     }
 
     /// The AVDs of the running emulators. The `*.lock` files also exist while they are stopped.
-    private func runningEmulators() async -> RunningEmulators {
+    private func runningEmulators(known: Set<String>) async -> RunningEmulators {
         guard let result = await pgrep(["-lf", "qemu-system"]) else { return .unknown }
         if result.status == 1 { return .only([]) }
         guard result.status == 0 else { return .unknown }
@@ -333,14 +337,14 @@ public struct AndroidScanner: CleanupScanner {
         for line in result.stdout.split(whereSeparator: \.isNewline) {
             let words = line.split(whereSeparator: \.isWhitespace).map(String.init)
             if let flag = words.firstIndex(of: "-avd"), flag + 1 < words.count {
-                ids.insert(words[flag + 1])
+                ids.insert(words[flag + 1].lowercased())
             } else if let word = words.first(where: { $0.hasPrefix("@") && $0.count > 1 }) {
-                ids.insert(String(word.dropFirst()))
+                ids.insert(word.dropFirst().lowercased())
             } else {
                 return .unknown
             }
         }
-        return .only(ids)
+        return ids.isSubset(of: known) ? .only(ids) : .unknown
     }
 
     /// Anything but "nothing matched" counts as running.
