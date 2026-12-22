@@ -211,7 +211,7 @@ public struct SimulatorScanner: CleanupScanner {
     /// The sum of the allocated sizes of `urls`, off the caller's executor and cancellable.
     private func size(of urls: [URL]) async throws -> Int64 {
         let sizer = sizer
-        let task = Task.detached { try urls.reduce(Int64(0)) { try $0 + sizer($1) } }
+        let task = Task.detached(priority: .utility) { try urls.reduce(Int64(0)) { try $0 + sizer($1) } }
         return try await withTaskCancellationHandler { try await task.value } onCancel: { task.cancel() }
     }
 }

@@ -13,7 +13,8 @@ public enum CleanupEvent: Sendable, Equatable {
 public struct CleanupClient: Sendable {
     /// Ids of the registered scanners, in display order.
     public var scannerIDs: @Sendable () -> [String]
-    /// Scans one section and applies the Xcode lock to its sensitive categories.
+    /// Scans one section and applies the Xcode lock to its sensitive categories. The live client runs one
+    /// scan at a time; the others wait their turn.
     public var scan: @Sendable (_ scannerID: String) async throws -> [CleanupCategory]
     /// What a snapshot of the scanner depends on besides time (see `CleanupScanner.cacheKey`), now.
     public var cacheKey: @Sendable (_ scannerID: String) -> String?
@@ -71,11 +72,12 @@ extension CleanupClient {
         let executor = CleanupExecutor(
             pathGuard: PathGuard(home: home, reposFolder: reposFolder), runner: runner, xcode: xcode, home: home)
         let cache = CleanupCache(directory: cacheDirectory)
+        let queue = ScanQueue()
         return CleanupClient(
             scannerIDs: { scanners.map(\.id) },
             scan: { id in
                 guard let scanner = byID[id] else { return [] }
-                let categories = try await scanner.scan()
+                let categories = try await queue.run { try await scanner.scan() }
                 let xcodeRunning = await xcode.isRunning()
                 return categories.map { $0.locking(xcodeRunning: xcodeRunning) }
             },

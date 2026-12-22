@@ -158,7 +158,7 @@ public struct WorktreesScanner: CleanupScanner {
 
     /// Size on disk, off the cooperative pool and cancellable.
     private func size(of url: URL) async throws -> Int64 {
-        let task = Task.detached { try DirectorySizer.allocatedBytes(of: url) }
+        let task = Task.detached(priority: .utility) { try DirectorySizer.allocatedBytes(of: url) }
         return try await withTaskCancellationHandler { try await task.value } onCancel: { task.cancel() }
     }
 

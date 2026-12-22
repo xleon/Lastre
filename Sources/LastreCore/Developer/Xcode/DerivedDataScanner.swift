@@ -145,7 +145,7 @@ public struct DerivedDataScanner: CleanupScanner {
     /// The allocated size of `url`, off the caller's executor and cancellable.
     private func size(of url: URL) async throws -> Int64 {
         let sizer = sizer
-        let task = Task.detached { try sizer(url) }
+        let task = Task.detached(priority: .utility) { try sizer(url) }
         return try await withTaskCancellationHandler { try await task.value } onCancel: { task.cancel() }
     }
 }
