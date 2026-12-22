@@ -5,7 +5,7 @@ import SwiftUI
 /// A secondary, caption-sized SF Symbol that turns while `isSpinning`.
 ///
 /// Core Animation turns it. A SwiftUI `repeatForever` animation updates the whole popover on the main
-/// thread for every frame (about 30% of a core), and often kept running after `isSpinning` was `false`.
+/// thread for every frame (about 30% of a core), and it was seen running with no scan and the popover closed.
 /// The turning view only exists while spinning, so nothing is left to animate afterwards.
 struct SpinningSymbol: View {
     let systemName: String
