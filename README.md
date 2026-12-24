@@ -15,8 +15,8 @@ Every section can be hidden: choose which ones show in Settings.
 
 ## Requirements
 
-- macOS 14 Sonoma or later.
-- Xcode 26 or later: Homebrew builds the app from source (see below).
+- macOS 15 Sequoia or later.
+- A Mac with Apple silicon.
 
 ## Install
 
@@ -26,7 +26,7 @@ With [Homebrew](https://brew.sh):
 brew install xleon/tap/lastre
 ```
 
-The formula builds the app from source on your Mac, so Gatekeeper has nothing to block and no Developer ID is involved. It needs **Xcode 26 or later**: the Command Line Tools alone lack the SwiftUI macro plugins and the string catalog compiler.
+Homebrew downloads the app already built, so you don't need Xcode. It doesn't quarantine what a formula installs, so Gatekeeper has nothing to block and no Developer ID is involved.
 
 The app lands in `$(brew --prefix)/opt/lastre/Lastre.app`. Then:
 
@@ -42,7 +42,10 @@ The first time it runs, Lastre adds `~/Applications/Lastre.app`, a small launche
 ```sh
 brew update
 brew upgrade lastre
+brew services restart lastre    # if you open it with brew services
 ```
+
+Lastre keeps running the old version until it restarts. If you don't use `brew services`, quit it and open it again.
 
 ## Uninstall
 
@@ -54,7 +57,7 @@ brew uninstall lastre
 
 ## Build from source
 
-Requires Xcode 26 or later (Swift 6.2).
+Requires Xcode 26 or later (Swift 6.2): the Command Line Tools alone lack the SwiftUI macro plugins and the string catalog compiler. `brew install --build-from-source xleon/tap/lastre` builds it through Homebrew.
 
 ```sh
 git clone https://github.com/xleon/Lastre.git

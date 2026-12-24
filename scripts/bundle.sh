@@ -64,7 +64,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
         <string>ru</string>
         <string>zh-Hans</string>
     </array>
-    <key>LSMinimumSystemVersion</key><string>14.0</string>
+    <key>LSMinimumSystemVersion</key><string>15.0</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>LSUIElement</key><true/>
     <key>NSLocationUsageDescription</key><string>Lastre uses Location Services only to show the Wi-Fi network name. It never reads or stores your location.</string>

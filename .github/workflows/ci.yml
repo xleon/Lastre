@@ -1,5 +1,5 @@
-# Builds and tests on every pull request and push to main with the oldest supported Xcode: Homebrew
-# builds Lastre from source with whatever Xcode the user has, so the app must also compile there.
+# Builds and tests on every pull request and push to main with the oldest supported Xcode, the one the
+# Release workflow builds the Homebrew bottle with.
 name: CI
 
 on:
@@ -15,7 +15,7 @@ jobs:
   build:
     runs-on: macos-latest
     # The oldest Xcode Lastre supports (README, formula): newer compilers accept code older ones
-    # reject, and Homebrew builds with whatever Xcode the user has.
+    # reject, and whoever builds from source uses the Xcode they have.
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.0.app/Contents/Developer
     steps:
