@@ -42,7 +42,10 @@ The first time it runs, Lastre adds `~/Applications/Lastre.app`, a small launche
 ```sh
 brew update
 brew upgrade lastre
+brew services restart lastre    # if you open it with brew services
 ```
+
+Lastre keeps running the old version until it restarts. If you don't use `brew services`, quit it and open it again.
 
 ## Uninstall
 
