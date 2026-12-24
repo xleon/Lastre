@@ -22,4 +22,4 @@ sleep 15
 kill -0 "$pid" 2> /dev/null || fail "Lastre quit within 15 s"
 kill "$pid"
 
-echo "Lastre $(brew list --versions lastre | cut -d ' ' -f 2) is installed correctly"
+echo "Lastre $(basename "$(readlink "$PREFIX")") is installed correctly"
