@@ -4,7 +4,7 @@ import PackageDescription
 let package = Package(
     name: "Lastre",
     defaultLocalization: "en",
-    platforms: [.macOS(.v14)],
+    platforms: [.macOS(.v15)],
     dependencies: [
         .package(url: "https://github.com/pointfreeco/swift-composable-architecture", from: "1.27.0"),
     ],

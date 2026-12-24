@@ -1,5 +1,6 @@
-# On a v* tag: build the app as Homebrew does, create the GitHub release and point the Homebrew
-# formula (xleon/homebrew-tap) at the tag's source tarball. Needs the HOMEBREW_TAP_TOKEN secret: a
+# On a v* tag: create the GitHub release, build the Homebrew bottle and attach it, check that it
+# installs from there, and only then point the formula (xleon/homebrew-tap) at the new version: if
+# anything fails before, users stay on the previous one. Needs the HOMEBREW_TAP_TOKEN secret: a
 # fine-grained token with "Contents: read and write" on xleon/homebrew-tap.
 name: Release
 
@@ -12,40 +13,17 @@ permissions:
 
 jobs:
   release:
-    runs-on: macos-latest
-    # The oldest Xcode Lastre supports (README, formula): newer compilers accept code older ones
-    # reject, and Homebrew builds with whatever Xcode the user has.
+    # The oldest macOS Lastre supports: a bottle only installs on the version it is built on and later.
+    runs-on: macos-15
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.0.app/Contents/Developer
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      ROOT_URL: https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}
     steps:
       - uses: actions/checkout@v5
 
-      - name: Read the Xcode version
-        id: toolchain
-        run: echo "xcode=$(xcodebuild -version | awk 'NR == 1 { print $2 }')" >> "$GITHUB_OUTPUT"
-
-      # The build cache CI saves on main; tags can read it. Restore only: a release never writes it.
-      - name: Restore the SwiftPM build
-        uses: actions/cache/restore@v6
-        with:
-          path: .build
-          key: swiftpm-${{ runner.os }}-xcode-${{ steps.toolchain.outputs.xcode }}-${{ hashFiles('Package.resolved') }}
-
-      - name: Build the app as Homebrew does
-        run: scripts/bundle.sh --version "${GITHUB_REF_NAME#v}"
-
-      - name: Create the GitHub release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
-
-      - name: Hash the source tarball
-        id: tarball
-        run: |
-          url="https://github.com/${GITHUB_REPOSITORY}/archive/refs/tags/${GITHUB_REF_NAME}.tar.gz"
-          sha256="$(curl -fsSL --retry 3 "$url" | shasum -a 256 | cut -d ' ' -f 1)"
-          echo "url=$url" >> "$GITHUB_OUTPUT"
-          echo "sha256=$sha256" >> "$GITHUB_OUTPUT"
+      # The oldest Xcode Lastre supports (README, formula). Homebrew ignores DEVELOPER_DIR.
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_26.0.app/Contents/Developer
 
       - name: Check out the tap
         uses: actions/checkout@v5
@@ -54,18 +32,33 @@ jobs:
           token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
           path: tap
 
-      - name: Update the formula
-        working-directory: tap
-        env:
-          URL: ${{ steps.tarball.outputs.url }}
-          SHA256: ${{ steps.tarball.outputs.sha256 }}
+      - name: Install the tap
         run: |
-          sed -i '' -E \
-            -e "s|^  url \".*\"$|  url \"${URL}\"|" \
-            -e "s|^  sha256 \".*\"$|  sha256 \"${SHA256}\"|" \
-            Formula/lastre.rb
-          grep -q "$SHA256" Formula/lastre.rb
+          taps="$(brew --repository)/Library/Taps/xleon"
+          mkdir -p "$taps"
+          mv tap "$taps/homebrew-tap"
+          brew trust --tap xleon/tap
+
+      - name: Build the bottle
+        run: |
+          scripts/bottle.sh --output bottle --root-url "$ROOT_URL" \
+            --url "https://github.com/${GITHUB_REPOSITORY}/archive/refs/tags/${GITHUB_REF_NAME}.tar.gz"
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" bottle/*.bottle.tar.gz --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
+
+      - name: Install the published bottle
+        run: |
+          brew uninstall lastre
+          brew install xleon/tap/lastre
+          scripts/check-install.sh
+
+      - name: Update the formula
+        run: |
+          cd "$(brew --repository xleon/tap)"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "lastre ${GITHUB_REF_NAME#v}"
+          git commit -m "lastre ${GITHUB_REF_NAME#v}" Formula/lastre.rb
           git push
